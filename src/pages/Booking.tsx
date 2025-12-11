@@ -1,0 +1,286 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { AppLayout } from '@/components/layout/AppLayout';
+import { useAuth } from '@/contexts/AuthContext';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Separator } from '@/components/ui/separator';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { 
+  ArrowLeft, 
+  MapPin, 
+  Clock, 
+  Car, 
+  CreditCard,
+  Calendar,
+  Shield,
+  CheckCircle2
+} from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { useToast } from '@/hooks/use-toast';
+import { format, addHours, differenceInHours } from 'date-fns';
+
+interface Listing {
+  id: string;
+  title: string;
+  address: string;
+  city: string;
+  base_price_per_hour: number;
+  available_slots: number;
+  total_slots: number;
+}
+
+interface Vehicle {
+  id: string;
+  registration_number: string;
+  vehicle_type: string;
+}
+
+export default function Booking() {
+  const { id } = useParams<{ id: string }>();
+  const navigate = useNavigate();
+  const { user } = useAuth();
+  const { toast } = useToast();
+
+  const [listing, setListing] = useState<Listing | null>(null);
+  const [vehicles, setVehicles] = useState<Vehicle[]>([]);
+  const [selectedVehicle, setSelectedVehicle] = useState<string>('');
+  const [startTime, setStartTime] = useState(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
+  const [duration, setDuration] = useState(2);
+  const [loading, setLoading] = useState(true);
+  const [booking, setBooking] = useState(false);
+
+  useEffect(() => {
+    if (!user) {
+      navigate('/auth');
+      return;
+    }
+    fetchData();
+  }, [id, user]);
+
+  const fetchData = async () => {
+    const [listingRes, vehiclesRes] = await Promise.all([
+      supabase.from('listings').select('*').eq('id', id).maybeSingle(),
+      supabase.from('vehicles').select('*').eq('user_id', user!.id),
+    ]);
+
+    if (listingRes.data) setListing(listingRes.data as Listing);
+    if (vehiclesRes.data) setVehicles(vehiclesRes.data as Vehicle[]);
+    setLoading(false);
+  };
+
+  const calculateSurge = () => {
+    if (!listing) return 1;
+    const occupancy = 1 - (listing.available_slots / listing.total_slots);
+    return Math.min(1 + (occupancy * 0.5), 1.5);
+  };
+
+  const surge = calculateSurge();
+  const pricePerHour = listing ? Math.round(listing.base_price_per_hour * surge) : 0;
+  const totalPrice = pricePerHour * duration;
+
+  const handleBooking = async () => {
+    if (!listing || !user) return;
+
+    setBooking(true);
+    const startDate = new Date(startTime);
+    const endDate = addHours(startDate, duration);
+
+    const { data, error } = await supabase
+      .from('bookings')
+      .insert({
+        listing_id: listing.id,
+        user_id: user.id,
+        vehicle_id: selectedVehicle || null,
+        start_time: startDate.toISOString(),
+        end_time: endDate.toISOString(),
+        base_price: listing.base_price_per_hour,
+        surge_multiplier: surge,
+        total_price: totalPrice,
+        status: 'confirmed',
+        payment_status: 'paid',
+        check_in_code: Math.random().toString(36).substring(2, 8).toUpperCase(),
+      })
+      .select()
+      .single();
+
+    setBooking(false);
+
+    if (error) {
+      toast({ title: 'Booking failed', description: error.message, variant: 'destructive' });
+    } else {
+      toast({ title: 'Booking confirmed!', description: 'Your parking spot has been reserved.' });
+      navigate(`/booking-confirmation/${data.id}`);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  if (!listing) return null;
+
+  return (
+    <AppLayout hideNav>
+      <div className="py-4 space-y-4">
+        {/* Header */}
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <h1 className="text-xl font-display font-bold">Book Parking</h1>
+        </div>
+
+        {/* Listing Summary */}
+        <Card>
+          <CardContent className="p-4 flex gap-4">
+            <div className="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <Car className="w-8 h-8 text-primary" />
+            </div>
+            <div className="flex-1 min-w-0">
+              <h3 className="font-semibold truncate">{listing.title}</h3>
+              <p className="text-sm text-muted-foreground flex items-center gap-1">
+                <MapPin className="w-3 h-3" />
+                {listing.address}, {listing.city}
+              </p>
+              <p className="text-sm text-primary font-medium mt-1">
+                ₹{pricePerHour}/hr
+                {surge > 1 && <span className="text-secondary ml-2">+{((surge - 1) * 100).toFixed(0)}% surge</span>}
+              </p>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Booking Details */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Calendar className="w-5 h-5 text-primary" />
+              Select Time
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label>Start Time</Label>
+              <Input
+                type="datetime-local"
+                value={startTime}
+                onChange={(e) => setStartTime(e.target.value)}
+                min={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label>Duration (hours)</Label>
+              <div className="flex gap-2">
+                {[1, 2, 4, 8, 12].map((hrs) => (
+                  <Button
+                    key={hrs}
+                    variant={duration === hrs ? 'default' : 'outline'}
+                    size="sm"
+                    onClick={() => setDuration(hrs)}
+                    className="flex-1"
+                  >
+                    {hrs}h
+                  </Button>
+                ))}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Vehicle Selection */}
+        {vehicles.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Car className="w-5 h-5 text-primary" />
+                Select Vehicle
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <Select value={selectedVehicle} onValueChange={setSelectedVehicle}>
+                <SelectTrigger>
+                  <SelectValue placeholder="Choose a vehicle (optional)" />
+                </SelectTrigger>
+                <SelectContent>
+                  {vehicles.map((vehicle) => (
+                    <SelectItem key={vehicle.id} value={vehicle.id}>
+                      {vehicle.registration_number} ({vehicle.vehicle_type})
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Price Summary */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <CreditCard className="w-5 h-5 text-primary" />
+              Payment Summary
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Base rate</span>
+              <span>₹{listing.base_price_per_hour}/hr</span>
+            </div>
+            {surge > 1 && (
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">Surge pricing ({((surge - 1) * 100).toFixed(0)}%)</span>
+                <span className="text-secondary">+₹{Math.round((pricePerHour - listing.base_price_per_hour) * duration)}</span>
+              </div>
+            )}
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Duration</span>
+              <span>{duration} hour(s)</span>
+            </div>
+            <Separator />
+            <div className="flex justify-between font-semibold text-lg">
+              <span>Total</span>
+              <span className="text-primary">₹{totalPrice}</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Security Note */}
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-primary/5 border border-primary/20">
+          <Shield className="w-5 h-5 text-primary mt-0.5" />
+          <div className="text-sm">
+            <p className="font-medium">Secure Booking</p>
+            <p className="text-muted-foreground">Your booking is protected. You'll receive a check-in code after confirmation.</p>
+          </div>
+        </div>
+
+        {/* Book Button */}
+        <Button 
+          size="lg" 
+          className="w-full shadow-glow" 
+          onClick={handleBooking}
+          disabled={booking}
+        >
+          {booking ? (
+            <span className="flex items-center gap-2">
+              <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
+              Processing...
+            </span>
+          ) : (
+            <span className="flex items-center gap-2">
+              <CheckCircle2 className="w-5 h-5" />
+              Confirm Booking - ₹{totalPrice}
+            </span>
+          )}
+        </Button>
+      </div>
+    </AppLayout>
+  );
+}
