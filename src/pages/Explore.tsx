@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
@@ -21,6 +21,9 @@ import {
   Navigation
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { ParkingMap } from '@/components/map/ParkingMap';
+import { useGoogleMapsKey } from '@/hooks/useGoogleMapsKey';
+import { useUserLocation } from '@/hooks/useUserLocation';
 
 interface Listing {
   id: string;
@@ -51,6 +54,9 @@ export default function Explore() {
     verified: false,
     available: false,
   });
+
+  const { apiKey, loading: apiKeyLoading } = useGoogleMapsKey();
+  const { location: userLocation, requestLocation } = useUserLocation();
 
   useEffect(() => {
     fetchListings();
@@ -204,7 +210,7 @@ export default function Explore() {
           <p className="text-sm text-muted-foreground">
             {filteredListings.length} parking spots found
           </p>
-          <Button variant="ghost" size="sm" className="text-primary">
+          <Button variant="ghost" size="sm" className="text-primary" onClick={requestLocation}>
             <Navigation className="w-4 h-4 mr-1" />
             Near me
           </Button>
@@ -251,11 +257,11 @@ export default function Explore() {
                           </div>
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
-                              <span className="price-tag">
+                              <span className="font-bold text-primary">
                                 ₹{Math.round(listing.base_price_per_hour * surge)}/hr
                               </span>
                               {surge > 1 && (
-                                <Badge variant="outline" className="text-xs text-secondary border-secondary">
+                                <Badge variant="outline" className="text-xs text-accent border-accent">
                                   +{((surge - 1) * 100).toFixed(0)}%
                                 </Badge>
                               )}
@@ -286,12 +292,29 @@ export default function Explore() {
             )}
           </div>
         ) : (
-          <div className="h-[60vh] bg-muted rounded-2xl flex items-center justify-center">
-            <div className="text-center space-y-4">
-              <MapPin className="w-12 h-12 text-muted-foreground mx-auto marker-pulse" />
-              <p className="text-muted-foreground">Map view coming soon</p>
-              <p className="text-sm text-muted-foreground">Add your Google Maps API key to enable</p>
-            </div>
+          <div className="h-[60vh] rounded-2xl overflow-hidden">
+            {apiKeyLoading ? (
+              <div className="h-full bg-muted flex items-center justify-center">
+                <div className="text-center space-y-2">
+                  <MapPin className="w-12 h-12 text-muted-foreground mx-auto animate-pulse" />
+                  <p className="text-muted-foreground">Loading map...</p>
+                </div>
+              </div>
+            ) : apiKey ? (
+              <ParkingMap 
+                listings={filteredListings} 
+                apiKey={apiKey}
+                userLocation={userLocation}
+                onLocationRequest={requestLocation}
+              />
+            ) : (
+              <div className="h-full bg-muted flex items-center justify-center">
+                <div className="text-center space-y-2">
+                  <MapPin className="w-12 h-12 text-destructive mx-auto" />
+                  <p className="text-muted-foreground">Map unavailable</p>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </div>
