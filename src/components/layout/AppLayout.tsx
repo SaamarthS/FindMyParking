@@ -6,19 +6,20 @@ import { useAuth } from '@/contexts/AuthContext';
 interface AppLayoutProps {
   children: ReactNode;
   hideNav?: boolean;
+  hideHeader?: boolean;
   fullScreen?: boolean;
 }
 
-export function AppLayout({ children, hideNav = false, fullScreen = false }: AppLayoutProps) {
+export function AppLayout({ children, hideNav = false, hideHeader = false, fullScreen = false }: AppLayoutProps) {
   const { user } = useAuth();
 
   return (
     <div className="min-h-screen bg-background">
-      <Header />
-      <main className={fullScreen ? 'pt-14' : 'pt-14 pb-20 px-4 max-w-7xl mx-auto'}>
+      {!hideHeader && <Header />}
+      <main className={fullScreen ? '' : hideHeader ? 'pb-20 px-4 max-w-7xl mx-auto' : 'pt-14 pb-20 px-4 max-w-7xl mx-auto'}>
         {children}
       </main>
-      {!hideNav && user && <BottomNav />}
+      {!hideNav && <BottomNav />}
     </div>
   );
 }
