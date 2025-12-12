@@ -78,11 +78,11 @@ serve(async (req) => {
       );
     }
 
-    // Validate duration (1-24 hours)
-    if (durationHours < 1 || durationHours > 24) {
+    // Validate duration (30 mins to 24 hours)
+    if (durationHours < 0.5 || durationHours > 24) {
       console.error('Invalid duration:', durationHours);
       return new Response(
-        JSON.stringify({ error: 'Duration must be between 1 and 24 hours' }),
+        JSON.stringify({ error: 'Duration must be between 30 minutes and 24 hours' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }

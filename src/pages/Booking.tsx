@@ -52,10 +52,11 @@ export default function Booking() {
   const [loading, setLoading] = useState(true);
   const [booking, setBooking] = useState(false);
 
-  // Calculate duration in hours from start and end time (minimum 1 hour)
+  // Calculate duration in hours from start and end time (minimum 30 mins)
   const durationMs = new Date(endTime).getTime() - new Date(startTime).getTime();
-  const duration = Math.max(1, Math.ceil(durationMs / (1000 * 60 * 60)));
-  const isValidDuration = durationMs >= 60 * 60 * 1000; // At least 1 hour
+  const durationHours = durationMs / (1000 * 60 * 60);
+  const duration = Math.max(0.5, Math.ceil(durationHours * 2) / 2); // Round to nearest 0.5 hour
+  const isValidDuration = durationMs >= 30 * 60 * 1000; // At least 30 minutes
 
   useEffect(() => {
     if (!user) {
@@ -201,7 +202,7 @@ export default function Booking() {
               />
               {!isValidDuration && (
                 <p className="text-xs text-destructive">
-                  Minimum booking duration is 1 hour
+                  Minimum booking duration is 30 minutes
                 </p>
               )}
               {isValidDuration && (
