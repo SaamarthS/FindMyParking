@@ -1,7 +1,7 @@
-import { useCallback, useState, useMemo } from 'react';
-import { GoogleMap, useJsApiLoader, Marker, InfoWindow } from '@react-google-maps/api';
+import { useCallback, useState, useMemo, useEffect } from 'react';
+import { GoogleMap, Marker, InfoWindow } from '@react-google-maps/api';
 import { useNavigate } from 'react-router-dom';
-import { MapPin, Car, Shield, Navigation } from 'lucide-react';
+import { MapPin, Shield, Navigation } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 
@@ -63,10 +63,6 @@ export function ParkingMap({ listings, apiKey, userLocation, onLocationRequest }
   const [selectedListing, setSelectedListing] = useState<Listing | null>(null);
   const [map, setMap] = useState<google.maps.Map | null>(null);
 
-  const { isLoaded, loadError } = useJsApiLoader({
-    googleMapsApiKey: apiKey,
-  });
-
   const center = useMemo(() => {
     if (userLocation) return userLocation;
     if (listings.length > 0) {
@@ -74,6 +70,14 @@ export function ParkingMap({ listings, apiKey, userLocation, onLocationRequest }
     }
     return defaultCenter;
   }, [userLocation, listings]);
+
+  // Pan to new center when userLocation changes
+  useEffect(() => {
+    if (map && userLocation) {
+      map.panTo(userLocation);
+      map.setZoom(15);
+    }
+  }, [map, userLocation]);
 
   const onLoad = useCallback((map: google.maps.Map) => {
     setMap(map);
@@ -98,28 +102,6 @@ export function ParkingMap({ listings, apiKey, userLocation, onLocationRequest }
     const occupancy = 1 - (available / total);
     return Math.min(1 + (occupancy * 0.5), 1.5);
   };
-
-  if (loadError) {
-    return (
-      <div className="h-full flex items-center justify-center bg-muted rounded-2xl">
-        <div className="text-center space-y-2">
-          <MapPin className="w-12 h-12 text-destructive mx-auto" />
-          <p className="text-muted-foreground">Failed to load map</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (!isLoaded) {
-    return (
-      <div className="h-full flex items-center justify-center bg-muted rounded-2xl">
-        <div className="text-center space-y-2">
-          <MapPin className="w-12 h-12 text-muted-foreground mx-auto animate-pulse" />
-          <p className="text-muted-foreground">Loading map...</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="h-full relative rounded-2xl overflow-hidden">
