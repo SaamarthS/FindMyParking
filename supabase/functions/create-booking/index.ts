@@ -10,7 +10,7 @@ interface BookingRequest {
   listing_id: string;
   vehicle_id?: string;
   start_time: string;
-  duration_hours: number;
+  end_time: string;
 }
 
 serve(async (req) => {
@@ -56,17 +56,31 @@ serve(async (req) => {
     console.log('Booking request received:', { ...body, user_id: user.id });
 
     // Validate required fields
-    if (!body.listing_id || !body.start_time || !body.duration_hours) {
+    if (!body.listing_id || !body.start_time || !body.end_time) {
       console.error('Missing required fields');
       return new Response(
-        JSON.stringify({ error: 'Missing required fields: listing_id, start_time, duration_hours' }),
+        JSON.stringify({ error: 'Missing required fields: listing_id, start_time, end_time' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Parse dates and calculate duration
+    const startDate = new Date(body.start_time);
+    const endDate = new Date(body.end_time);
+    const durationHours = Math.round((endDate.getTime() - startDate.getTime()) / (1000 * 60 * 60));
+
+    // Validate end time is after start time
+    if (endDate <= startDate) {
+      console.error('End time must be after start time');
+      return new Response(
+        JSON.stringify({ error: 'End time must be after start time' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
     // Validate duration (1-24 hours)
-    if (body.duration_hours < 1 || body.duration_hours > 24) {
-      console.error('Invalid duration:', body.duration_hours);
+    if (durationHours < 1 || durationHours > 24) {
+      console.error('Invalid duration:', durationHours);
       return new Response(
         JSON.stringify({ error: 'Duration must be between 1 and 24 hours' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -113,7 +127,7 @@ serve(async (req) => {
     // Calculate prices server-side
     const basePrice = listing.base_price_per_hour;
     const pricePerHour = Math.round(basePrice * surgeMultiplier);
-    const totalPrice = pricePerHour * body.duration_hours;
+    const totalPrice = pricePerHour * durationHours;
 
     console.log('Server-side pricing calculation:', {
       occupancy,
@@ -121,12 +135,8 @@ serve(async (req) => {
       basePrice,
       pricePerHour,
       totalPrice,
-      duration: body.duration_hours
+      duration: durationHours
     });
-
-    // Calculate start and end times
-    const startDate = new Date(body.start_time);
-    const endDate = new Date(startDate.getTime() + (body.duration_hours * 60 * 60 * 1000));
 
     // Validate start time is in the future
     if (startDate <= new Date()) {
