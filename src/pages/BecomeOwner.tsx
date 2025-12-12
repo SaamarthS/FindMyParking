@@ -41,32 +41,36 @@ export default function BecomeOwner() {
     e.preventDefault();
     if (!user) return;
 
-    setLoading(true);
-
-    // Add owner role
-    const { error: roleError } = await supabase
-      .from('user_roles')
-      .insert({ user_id: user.id, role: 'owner' });
-
-    if (roleError && !roleError.message.includes('duplicate')) {
-      toast({ title: 'Error', description: roleError.message, variant: 'destructive' });
-      setLoading(false);
+    // Basic client-side validation
+    if (formData.businessName.trim().length < 2) {
+      toast({ title: 'Error', description: 'Business name must be at least 2 characters', variant: 'destructive' });
       return;
     }
 
-    // Add owner details
-    const { error: detailsError } = await supabase
-      .from('owner_details')
-      .insert({
-        user_id: user.id,
-        business_name: formData.businessName,
-        upi_id: formData.upiId,
-      });
+    if (formData.upiId.trim().length < 3) {
+      toast({ title: 'Error', description: 'Valid UPI ID is required', variant: 'destructive' });
+      return;
+    }
+
+    setLoading(true);
+
+    // Use the secure server-side function to grant owner role
+    const { data, error } = await supabase.rpc('grant_owner_role', {
+      p_business_name: formData.businessName.trim(),
+      p_upi_id: formData.upiId.trim(),
+    });
 
     setLoading(false);
 
-    if (detailsError) {
-      toast({ title: 'Error', description: detailsError.message, variant: 'destructive' });
+    if (error) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+      return;
+    }
+
+    const result = data as { success: boolean; error?: string };
+    
+    if (!result.success) {
+      toast({ title: 'Error', description: result.error || 'Failed to complete setup', variant: 'destructive' });
       return;
     }
 

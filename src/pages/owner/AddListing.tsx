@@ -50,40 +50,78 @@ export default function AddListing() {
     e.preventDefault();
     if (!user) return;
 
-    setLoading(true);
-
-    const { data, error } = await supabase
-      .from('listings')
-      .insert([{
-        owner_id: user.id,
-        title: formData.title,
-        description: formData.description,
-        address: formData.address,
-        city: formData.city,
-        latitude: formData.latitude || 12.9716,
-        longitude: formData.longitude || 77.5946,
-        total_slots: formData.totalSlots,
-        available_slots: formData.totalSlots,
-        vehicle_types_supported: formData.vehicleType as 'car' | 'two_wheeler' | 'both',
-        base_price_per_hour: formData.basePricePerHour,
-        is_24_hours: formData.is24Hours,
-        opening_time: formData.openingTime,
-        closing_time: formData.closingTime,
-        amenities: formData.amenities,
-        rules: formData.rules,
-      }])
-      .select()
-      .single();
-
-    setLoading(false);
-
-    if (error) {
-      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    // Client-side validation for immediate feedback
+    if (formData.title.trim().length < 5) {
+      toast({ title: 'Error', description: 'Title must be at least 5 characters', variant: 'destructive' });
       return;
     }
 
-    toast({ title: 'Listing created!', description: 'Your parking space is now live.' });
-    navigate('/owner/listings');
+    if (formData.address.trim().length < 5) {
+      toast({ title: 'Error', description: 'Address must be at least 5 characters', variant: 'destructive' });
+      return;
+    }
+
+    if (formData.city.trim().length < 2) {
+      toast({ title: 'Error', description: 'City must be at least 2 characters', variant: 'destructive' });
+      return;
+    }
+
+    if (formData.basePricePerHour < 5 || formData.basePricePerHour > 10000) {
+      toast({ title: 'Error', description: 'Price must be between ₹5 and ₹10,000 per hour', variant: 'destructive' });
+      return;
+    }
+
+    setLoading(true);
+
+    try {
+      // Get the session for the auth header
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData.session?.access_token;
+
+      if (!accessToken) {
+        toast({ title: 'Error', description: 'Please log in again', variant: 'destructive' });
+        setLoading(false);
+        return;
+      }
+
+      // Call the secure edge function for listing creation
+      const { data, error } = await supabase.functions.invoke('create-listing', {
+        body: {
+          title: formData.title,
+          description: formData.description || undefined,
+          address: formData.address,
+          city: formData.city,
+          latitude: formData.latitude || 12.9716,
+          longitude: formData.longitude || 77.5946,
+          totalSlots: formData.totalSlots,
+          vehicleType: formData.vehicleType,
+          basePricePerHour: formData.basePricePerHour,
+          is24Hours: formData.is24Hours,
+          openingTime: formData.openingTime,
+          closingTime: formData.closingTime,
+          amenities: formData.amenities.length > 0 ? formData.amenities : undefined,
+          rules: formData.rules || undefined,
+        },
+      });
+
+      setLoading(false);
+
+      if (error) {
+        toast({ title: 'Error', description: error.message, variant: 'destructive' });
+        return;
+      }
+
+      if (data?.error) {
+        toast({ title: 'Validation Error', description: data.error, variant: 'destructive' });
+        return;
+      }
+
+      toast({ title: 'Listing created!', description: 'Your parking space is now live.' });
+      navigate('/owner/listings');
+    } catch (err) {
+      setLoading(false);
+      toast({ title: 'Error', description: 'Failed to create listing', variant: 'destructive' });
+    }
   };
 
   if (!user || !isOwner) {
