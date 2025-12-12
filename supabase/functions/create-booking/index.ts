@@ -1,0 +1,192 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+interface BookingRequest {
+  listing_id: string;
+  vehicle_id?: string;
+  start_time: string;
+  duration_hours: number;
+}
+
+serve(async (req) => {
+  // Handle CORS preflight requests
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    // Get authorization header
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      console.error('No authorization header provided');
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Create Supabase client with user's JWT
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      {
+        global: {
+          headers: { Authorization: authHeader },
+        },
+      }
+    );
+
+    // Get the user from the JWT
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser();
+    if (userError || !user) {
+      console.error('User authentication failed:', userError);
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Parse and validate request body
+    const body: BookingRequest = await req.json();
+    console.log('Booking request received:', { ...body, user_id: user.id });
+
+    // Validate required fields
+    if (!body.listing_id || !body.start_time || !body.duration_hours) {
+      console.error('Missing required fields');
+      return new Response(
+        JSON.stringify({ error: 'Missing required fields: listing_id, start_time, duration_hours' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Validate duration (1-24 hours)
+    if (body.duration_hours < 1 || body.duration_hours > 24) {
+      console.error('Invalid duration:', body.duration_hours);
+      return new Response(
+        JSON.stringify({ error: 'Duration must be between 1 and 24 hours' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Fetch listing data server-side to get accurate pricing
+    const { data: listing, error: listingError } = await supabaseClient
+      .from('listings')
+      .select('id, base_price_per_hour, available_slots, total_slots, is_active')
+      .eq('id', body.listing_id)
+      .maybeSingle();
+
+    if (listingError || !listing) {
+      console.error('Listing not found:', listingError);
+      return new Response(
+        JSON.stringify({ error: 'Listing not found' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check if listing is active
+    if (!listing.is_active) {
+      console.error('Listing is not active');
+      return new Response(
+        JSON.stringify({ error: 'This parking spot is currently unavailable' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Check availability
+    if (listing.available_slots <= 0) {
+      console.error('No available slots');
+      return new Response(
+        JSON.stringify({ error: 'No available parking slots' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Calculate surge pricing server-side (same algorithm as frontend)
+    const occupancy = 1 - (listing.available_slots / listing.total_slots);
+    const surgeMultiplier = Math.min(1 + (occupancy * 0.5), 1.5);
+    
+    // Calculate prices server-side
+    const basePrice = listing.base_price_per_hour;
+    const pricePerHour = Math.round(basePrice * surgeMultiplier);
+    const totalPrice = pricePerHour * body.duration_hours;
+
+    console.log('Server-side pricing calculation:', {
+      occupancy,
+      surgeMultiplier,
+      basePrice,
+      pricePerHour,
+      totalPrice,
+      duration: body.duration_hours
+    });
+
+    // Calculate start and end times
+    const startDate = new Date(body.start_time);
+    const endDate = new Date(startDate.getTime() + (body.duration_hours * 60 * 60 * 1000));
+
+    // Validate start time is in the future
+    if (startDate <= new Date()) {
+      console.error('Start time must be in the future');
+      return new Response(
+        JSON.stringify({ error: 'Start time must be in the future' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Generate secure check-in code
+    const checkInCode = crypto.randomUUID().substring(0, 6).toUpperCase();
+
+    // Create the booking with server-calculated prices
+    const { data: booking, error: bookingError } = await supabaseClient
+      .from('bookings')
+      .insert({
+        listing_id: body.listing_id,
+        user_id: user.id,
+        vehicle_id: body.vehicle_id || null,
+        start_time: startDate.toISOString(),
+        end_time: endDate.toISOString(),
+        base_price: basePrice,
+        surge_multiplier: surgeMultiplier,
+        total_price: totalPrice,
+        status: 'confirmed',
+        payment_status: 'paid',
+        check_in_code: checkInCode,
+      })
+      .select()
+      .single();
+
+    if (bookingError) {
+      console.error('Booking creation failed:', bookingError);
+      return new Response(
+        JSON.stringify({ error: 'Failed to create booking', details: bookingError.message }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log('Booking created successfully:', booking.id);
+
+    return new Response(
+      JSON.stringify({ 
+        success: true, 
+        booking,
+        pricing: {
+          base_price: basePrice,
+          surge_multiplier: surgeMultiplier,
+          total_price: totalPrice
+        }
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error) {
+    console.error('Unexpected error:', error);
+    return new Response(
+      JSON.stringify({ error: 'Internal server error' }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});
