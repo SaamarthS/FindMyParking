@@ -20,7 +20,7 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { format, addHours, differenceInHours } from 'date-fns';
+import { format } from 'date-fns';
 
 interface Listing {
   id: string;
@@ -85,34 +85,38 @@ export default function Booking() {
     if (!listing || !user) return;
 
     setBooking(true);
-    const startDate = new Date(startTime);
-    const endDate = addHours(startDate, duration);
 
-    const { data, error } = await supabase
-      .from('bookings')
-      .insert({
-        listing_id: listing.id,
-        user_id: user.id,
-        vehicle_id: selectedVehicle || null,
-        start_time: startDate.toISOString(),
-        end_time: endDate.toISOString(),
-        base_price: listing.base_price_per_hour,
-        surge_multiplier: surge,
-        total_price: totalPrice,
-        status: 'confirmed',
-        payment_status: 'paid',
-        check_in_code: Math.random().toString(36).substring(2, 8).toUpperCase(),
-      })
-      .select()
-      .single();
+    try {
+      // Call server-side edge function for secure booking creation
+      // Prices are calculated server-side to prevent manipulation
+      const { data, error } = await supabase.functions.invoke('create-booking', {
+        body: {
+          listing_id: listing.id,
+          vehicle_id: selectedVehicle || undefined,
+          start_time: startTime,
+          duration_hours: duration,
+        },
+      });
 
-    setBooking(false);
+      setBooking(false);
 
-    if (error) {
-      toast({ title: 'Booking failed', description: error.message, variant: 'destructive' });
-    } else {
+      if (error) {
+        console.error('Booking error:', error);
+        toast({ title: 'Booking failed', description: error.message, variant: 'destructive' });
+        return;
+      }
+
+      if (data.error) {
+        toast({ title: 'Booking failed', description: data.error, variant: 'destructive' });
+        return;
+      }
+
       toast({ title: 'Booking confirmed!', description: 'Your parking spot has been reserved.' });
-      navigate(`/booking-confirmation/${data.id}`);
+      navigate(`/booking-confirmation/${data.booking.id}`);
+    } catch (err) {
+      setBooking(false);
+      console.error('Unexpected booking error:', err);
+      toast({ title: 'Booking failed', description: 'An unexpected error occurred', variant: 'destructive' });
     }
   };
 
