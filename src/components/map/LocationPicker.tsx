@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, forwardRef } from 'react';
 import { GoogleMap, Marker } from '@react-google-maps/api';
 import { MapPin } from 'lucide-react';
 
@@ -26,7 +26,8 @@ const mapOptions = {
   fullscreenControl: false,
 };
 
-export function LocationPicker({ value, onChange, className }: LocationPickerProps) {
+export const LocationPicker = forwardRef<HTMLDivElement, LocationPickerProps>(
+  function LocationPicker({ value, onChange, className }, ref) {
   const [map, setMap] = useState<google.maps.Map | null>(null);
   const [markerPosition, setMarkerPosition] = useState<{ lat: number; lng: number }>(
     value.lat && value.lng ? value : defaultCenter
@@ -117,4 +118,4 @@ export function LocationPicker({ value, onChange, className }: LocationPickerPro
       </div>
     </div>
   );
-}
+});
