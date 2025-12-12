@@ -59,6 +59,32 @@ export default function Listing() {
     if (id) fetchListing();
   }, [id]);
 
+  // Real-time subscription for live availability updates
+  useEffect(() => {
+    if (!id) return;
+
+    const channel = supabase
+      .channel(`listing-${id}`)
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'listings',
+          filter: `id=eq.${id}`
+        },
+        (payload) => {
+          console.log('Listing updated in real-time:', payload);
+          setListing(prev => prev ? { ...prev, ...payload.new } as ListingDetail : null);
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [id]);
+
   const fetchListing = async () => {
     const { data, error } = await supabase
       .from('listings')
