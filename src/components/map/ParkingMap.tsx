@@ -177,7 +177,7 @@ export function ParkingMap({ listings, apiKey, userLocation, onLocationRequest, 
               <Button 
                 size="sm" 
                 className="w-full"
-                onClick={() => navigate(`/listing/${selectedListing.id}`)}
+                onClick={() => navigate(`/booking/${selectedListing.id}`)}
               >
                 View Details
               </Button>
