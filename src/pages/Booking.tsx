@@ -48,9 +48,12 @@ export default function Booking() {
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [selectedVehicle, setSelectedVehicle] = useState<string>('');
   const [startTime, setStartTime] = useState(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
-  const [duration, setDuration] = useState(2);
+  const [endTime, setEndTime] = useState(format(new Date(Date.now() + 2 * 60 * 60 * 1000), "yyyy-MM-dd'T'HH:mm"));
   const [loading, setLoading] = useState(true);
   const [booking, setBooking] = useState(false);
+
+  // Calculate duration in hours from start and end time
+  const duration = Math.max(1, Math.round((new Date(endTime).getTime() - new Date(startTime).getTime()) / (1000 * 60 * 60)));
 
   useEffect(() => {
     if (!user) {
@@ -94,7 +97,7 @@ export default function Booking() {
           listing_id: listing.id,
           vehicle_id: selectedVehicle || undefined,
           start_time: startTime,
-          duration_hours: duration,
+          end_time: endTime,
         },
       });
 
@@ -175,26 +178,30 @@ export default function Booking() {
               <Input
                 type="datetime-local"
                 value={startTime}
-                onChange={(e) => setStartTime(e.target.value)}
+                onChange={(e) => {
+                  setStartTime(e.target.value);
+                  // Auto-adjust end time if it's before new start time
+                  if (new Date(e.target.value) >= new Date(endTime)) {
+                    setEndTime(format(new Date(new Date(e.target.value).getTime() + 60 * 60 * 1000), "yyyy-MM-dd'T'HH:mm"));
+                  }
+                }}
                 min={format(new Date(), "yyyy-MM-dd'T'HH:mm")}
               />
             </div>
 
             <div className="space-y-2">
-              <Label>Duration (hours)</Label>
-              <div className="flex gap-2">
-                {[1, 2, 4, 8, 12].map((hrs) => (
-                  <Button
-                    key={hrs}
-                    variant={duration === hrs ? 'default' : 'outline'}
-                    size="sm"
-                    onClick={() => setDuration(hrs)}
-                    className="flex-1"
-                  >
-                    {hrs}h
-                  </Button>
-                ))}
-              </div>
+              <Label>End Time</Label>
+              <Input
+                type="datetime-local"
+                value={endTime}
+                onChange={(e) => setEndTime(e.target.value)}
+                min={startTime}
+              />
+              {duration > 0 && (
+                <p className="text-xs text-muted-foreground">
+                  Duration: {duration} hour{duration !== 1 ? 's' : ''}
+                </p>
+              )}
             </div>
           </CardContent>
         </Card>
