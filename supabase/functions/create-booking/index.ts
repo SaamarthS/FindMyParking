@@ -167,8 +167,13 @@ serve(async (req) => {
       );
     }
 
-    // Decrement available slots
-    const { error: updateError } = await supabaseClient
+    // Decrement available slots using service role to bypass RLS
+    const adminClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
+
+    const { error: updateError } = await adminClient
       .from('listings')
       .update({ available_slots: listing.available_slots - 1 })
       .eq('id', body.listing_id);
@@ -176,6 +181,8 @@ serve(async (req) => {
     if (updateError) {
       console.error('Failed to update available slots:', updateError);
       // Booking was created but slot update failed - log but don't fail the request
+    } else {
+      console.log('Available slots decremented for listing:', body.listing_id);
     }
 
     console.log('Booking created successfully:', booking.id);
