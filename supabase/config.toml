@@ -1,1 +1,4 @@
 project_id = "grsxrcwowcvfcsqzdnrw"
+
+[functions.get-maps-config]
+verify_jwt = false
