@@ -6,13 +6,19 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Car, MapPin, Shield } from 'lucide-react';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
+import { Car, MapPin, Shield, Building2, User } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { supabase } from '@/integrations/supabase/client';
 import { z } from 'zod';
 
 const emailSchema = z.string().email('Please enter a valid email');
 const passwordSchema = z.string().min(6, 'Password must be at least 6 characters');
 const nameSchema = z.string().min(2, 'Name must be at least 2 characters');
+const businessNameSchema = z.string().min(2, 'Business name must be at least 2 characters');
+const upiSchema = z.string().min(3, 'Please enter a valid UPI ID');
+
+type UserType = 'user' | 'owner';
 
 export default function Auth() {
   const navigate = useNavigate();
@@ -25,6 +31,9 @@ export default function Auth() {
   const [signupEmail, setSignupEmail] = useState('');
   const [signupPassword, setSignupPassword] = useState('');
   const [signupName, setSignupName] = useState('');
+  const [userType, setUserType] = useState<UserType>('user');
+  const [businessName, setBusinessName] = useState('');
+  const [upiId, setUpiId] = useState('');
 
   useEffect(() => {
     if (user) {
@@ -69,6 +78,11 @@ export default function Auth() {
       nameSchema.parse(signupName);
       emailSchema.parse(signupEmail);
       passwordSchema.parse(signupPassword);
+      
+      if (userType === 'owner') {
+        businessNameSchema.parse(businessName);
+        upiSchema.parse(upiId);
+      }
     } catch (err) {
       if (err instanceof z.ZodError) {
         toast({ title: 'Validation Error', description: err.errors[0].message, variant: 'destructive' });
@@ -78,9 +92,9 @@ export default function Auth() {
 
     setIsLoading(true);
     const { error } = await signUp(signupEmail, signupPassword, signupName);
-    setIsLoading(false);
 
     if (error) {
+      setIsLoading(false);
       toast({
         title: 'Signup Failed',
         description: error.message.includes('already registered')
@@ -88,13 +102,37 @@ export default function Auth() {
           : error.message,
         variant: 'destructive',
       });
-    } else {
-      toast({
-        title: 'Welcome to FindMyParking!',
-        description: 'Your account has been created successfully.',
-      });
-      navigate('/');
+      return;
     }
+
+    // If user selected owner, grant owner role
+    if (userType === 'owner') {
+      const { data, error: roleError } = await supabase.rpc('grant_owner_role', {
+        p_business_name: businessName.trim(),
+        p_upi_id: upiId.trim(),
+      });
+
+      const result = data as { success: boolean; error?: string } | null;
+      
+      if (roleError || (result && !result.success)) {
+        setIsLoading(false);
+        toast({
+          title: 'Owner Registration Failed',
+          description: result?.error || roleError?.message || 'Failed to register as owner',
+          variant: 'destructive',
+        });
+        return;
+      }
+    }
+
+    setIsLoading(false);
+    toast({
+      title: 'Welcome to FindMyParking!',
+      description: userType === 'owner' 
+        ? 'Your owner account has been created. Start listing your parking spaces!'
+        : 'Your account has been created successfully.',
+    });
+    navigate('/');
   };
 
   return (
@@ -166,6 +204,45 @@ export default function Auth() {
 
               <TabsContent value="signup">
                 <form onSubmit={handleSignup} className="space-y-4">
+                  {/* User Type Selection */}
+                  <div className="space-y-3">
+                    <Label>I want to</Label>
+                    <RadioGroup
+                      value={userType}
+                      onValueChange={(value) => setUserType(value as UserType)}
+                      className="grid grid-cols-2 gap-3"
+                    >
+                      <div>
+                        <RadioGroupItem
+                          value="user"
+                          id="user-type"
+                          className="peer sr-only"
+                        />
+                        <Label
+                          htmlFor="user-type"
+                          className="flex flex-col items-center justify-center rounded-lg border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 cursor-pointer transition-all"
+                        >
+                          <User className="mb-2 h-6 w-6" />
+                          <span className="text-sm font-medium">Find Parking</span>
+                        </Label>
+                      </div>
+                      <div>
+                        <RadioGroupItem
+                          value="owner"
+                          id="owner-type"
+                          className="peer sr-only"
+                        />
+                        <Label
+                          htmlFor="owner-type"
+                          className="flex flex-col items-center justify-center rounded-lg border-2 border-muted bg-popover p-4 hover:bg-accent hover:text-accent-foreground peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 cursor-pointer transition-all"
+                        >
+                          <Building2 className="mb-2 h-6 w-6" />
+                          <span className="text-sm font-medium">List Parking</span>
+                        </Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
+
                   <div className="space-y-2">
                     <Label htmlFor="signup-name">Full Name</Label>
                     <Input
@@ -199,8 +276,38 @@ export default function Auth() {
                       required
                     />
                   </div>
+
+                  {/* Owner-specific fields */}
+                  {userType === 'owner' && (
+                    <div className="space-y-4 pt-2 border-t border-border">
+                      <p className="text-sm text-muted-foreground">Owner Details</p>
+                      <div className="space-y-2">
+                        <Label htmlFor="business-name">Business Name</Label>
+                        <Input
+                          id="business-name"
+                          type="text"
+                          placeholder="My Parking Business"
+                          value={businessName}
+                          onChange={(e) => setBusinessName(e.target.value)}
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="upi-id">UPI ID (for payouts)</Label>
+                        <Input
+                          id="upi-id"
+                          type="text"
+                          placeholder="yourname@upi"
+                          value={upiId}
+                          onChange={(e) => setUpiId(e.target.value)}
+                          required
+                        />
+                      </div>
+                    </div>
+                  )}
+
                   <Button type="submit" className="w-full" disabled={isLoading}>
-                    {isLoading ? 'Creating account...' : 'Create Account'}
+                    {isLoading ? 'Creating account...' : userType === 'owner' ? 'Create Owner Account' : 'Create Account'}
                   </Button>
                 </form>
               </TabsContent>
