@@ -2,6 +2,17 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 import { 
   CheckCircle2, 
   MapPin, 
@@ -9,11 +20,12 @@ import {
   Navigation, 
   Copy,
   Calendar,
-  Car
+  Car,
+  XCircle
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
+import { format, isFuture } from 'date-fns';
 
 interface BookingDetail {
   id: string;
@@ -35,6 +47,7 @@ export default function BookingConfirmation() {
   const { toast } = useToast();
   const [booking, setBooking] = useState<BookingDetail | null>(null);
   const [loading, setLoading] = useState(true);
+  const [cancelling, setCancelling] = useState(false);
 
   useEffect(() => {
     fetchBooking();
@@ -62,6 +75,35 @@ export default function BookingConfirmation() {
       toast({ title: 'Code copied!' });
     }
   };
+
+  const cancelBooking = async () => {
+    if (!booking) return;
+    
+    setCancelling(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('cancel-booking', {
+        body: { booking_id: booking.id }
+      });
+
+      if (error) throw error;
+
+      toast({ title: 'Booking cancelled', description: 'Your booking has been cancelled successfully.' });
+      setBooking({ ...booking, status: 'cancelled' });
+    } catch (error: any) {
+      console.error('Cancel error:', error);
+      toast({ 
+        title: 'Failed to cancel', 
+        description: error.message || 'Something went wrong',
+        variant: 'destructive'
+      });
+    } finally {
+      setCancelling(false);
+    }
+  };
+
+  const canCancel = booking && 
+    ['pending', 'confirmed'].includes(booking.status) && 
+    isFuture(new Date(booking.start_time));
 
   if (loading) {
     return (
@@ -156,6 +198,30 @@ export default function BookingConfirmation() {
               View My Bookings
             </Button>
           </Link>
+          {canCancel && (
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button variant="destructive" className="w-full gap-2" size="lg" disabled={cancelling}>
+                  <XCircle className="w-5 h-5" />
+                  {cancelling ? 'Cancelling...' : 'Cancel Booking'}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>Cancel this booking?</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    This action cannot be undone. Your parking slot will be released and made available for others.
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel>Keep Booking</AlertDialogCancel>
+                  <AlertDialogAction onClick={cancelBooking} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+                    Yes, Cancel
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          )}
           <Link to="/">
             <Button variant="ghost" className="w-full" size="lg">
               Back to Home
