@@ -41,6 +41,26 @@ export default function OwnerBookings() {
       return;
     }
     fetchBookings();
+
+    // Subscribe to real-time booking updates
+    const channel = supabase
+      .channel('owner-bookings')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'bookings',
+        },
+        () => {
+          fetchBookings();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
   }, [user, isOwner]);
 
   const fetchBookings = async () => {
