@@ -67,6 +67,35 @@ export default function Explore() {
     fetchListings();
   }, [filters]);
 
+  // Subscribe to real-time updates for listings
+  useEffect(() => {
+    const channel = supabase
+      .channel('listings-realtime')
+      .on(
+        'postgres_changes',
+        {
+          event: 'UPDATE',
+          schema: 'public',
+          table: 'listings'
+        },
+        (payload) => {
+          console.log('Listing updated:', payload);
+          setListings((prev) =>
+            prev.map((listing) =>
+              listing.id === payload.new.id
+                ? { ...listing, ...payload.new as Listing }
+                : listing
+            )
+          );
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, []);
+
   const fetchListings = async () => {
     setLoading(true);
     let query = supabase
