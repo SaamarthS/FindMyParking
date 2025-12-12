@@ -52,8 +52,10 @@ export default function Booking() {
   const [loading, setLoading] = useState(true);
   const [booking, setBooking] = useState(false);
 
-  // Calculate duration in hours from start and end time
-  const duration = Math.max(1, Math.round((new Date(endTime).getTime() - new Date(startTime).getTime()) / (1000 * 60 * 60)));
+  // Calculate duration in hours from start and end time (minimum 1 hour)
+  const durationMs = new Date(endTime).getTime() - new Date(startTime).getTime();
+  const duration = Math.max(1, Math.ceil(durationMs / (1000 * 60 * 60)));
+  const isValidDuration = durationMs >= 60 * 60 * 1000; // At least 1 hour
 
   useEffect(() => {
     if (!user) {
@@ -195,9 +197,14 @@ export default function Booking() {
                 type="datetime-local"
                 value={endTime}
                 onChange={(e) => setEndTime(e.target.value)}
-                min={startTime}
+              min={startTime}
               />
-              {duration > 0 && (
+              {!isValidDuration && (
+                <p className="text-xs text-destructive">
+                  Minimum booking duration is 1 hour
+                </p>
+              )}
+              {isValidDuration && (
                 <p className="text-xs text-muted-foreground">
                   Duration: {duration} hour{duration !== 1 ? 's' : ''}
                 </p>
@@ -277,7 +284,7 @@ export default function Booking() {
           size="lg" 
           className="w-full shadow-glow" 
           onClick={handleBooking}
-          disabled={booking}
+          disabled={booking || !isValidDuration}
         >
           {booking ? (
             <span className="flex items-center gap-2">
