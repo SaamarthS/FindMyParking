@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { LoadScript } from '@react-google-maps/api';
 import { AppLayout } from '@/components/layout/AppLayout';
@@ -21,6 +21,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useGoogleMapsKey } from '@/hooks/useGoogleMapsKey';
 import { LocationPicker } from '@/components/map/LocationPicker';
+import { PlacesAutocomplete } from '@/components/map/PlacesAutocomplete';
 
 export default function AddListing() {
   const { user, isOwner } = useAuth();
@@ -190,20 +191,52 @@ export default function AddListing() {
               {/* Map Picker */}
               {apiKey ? (
                 <LoadScript googleMapsApiKey={apiKey} libraries={['places']}>
-                  <div className="space-y-2">
-                    <Label>Pin Location on Map</Label>
-                    <LocationPicker
-                      value={{ lat: formData.latitude, lng: formData.longitude }}
-                      onChange={(location) => {
-                        setFormData({ 
-                          ...formData, 
-                          latitude: location.lat, 
-                          longitude: location.lng,
-                          address: location.address || formData.address
-                        });
-                      }}
-                      className="h-64"
-                    />
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label>Search Location</Label>
+                      <PlacesAutocomplete
+                        placeholder="Search by area, landmark, address..."
+                        onPlaceSelect={(place) => {
+                          if (place.geometry?.location) {
+                            const lat = place.geometry.location.lat();
+                            const lng = place.geometry.location.lng();
+                            
+                            // Extract city from address components
+                            let city = '';
+                            if (place.address_components) {
+                              const cityComponent = place.address_components.find(
+                                (c) => c.types.includes('locality') || c.types.includes('administrative_area_level_2')
+                              );
+                              city = cityComponent?.long_name || '';
+                            }
+                            
+                            setFormData({ 
+                              ...formData, 
+                              latitude: lat, 
+                              longitude: lng,
+                              address: place.formatted_address || place.name || '',
+                              city: city || formData.city
+                            });
+                          }
+                        }}
+                      />
+                    </div>
+                    
+                    <div className="space-y-2">
+                      <Label>Pin Location on Map</Label>
+                      <LocationPicker
+                        value={{ lat: formData.latitude, lng: formData.longitude }}
+                        onChange={(location) => {
+                          setFormData({ 
+                            ...formData, 
+                            latitude: location.lat, 
+                            longitude: location.lng,
+                            address: location.address || formData.address
+                          });
+                        }}
+                        className="h-64"
+                      />
+                    </div>
                   </div>
                 </LoadScript>
               ) : (
