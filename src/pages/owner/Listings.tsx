@@ -11,9 +11,21 @@ import {
   Car,
   Settings,
   Eye,
-  TrendingUp
+  Trash2
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
 
 interface Listing {
   id: string;
@@ -32,6 +44,7 @@ export default function OwnerListings() {
   const navigate = useNavigate();
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!user || !isOwner) {
@@ -52,6 +65,26 @@ export default function OwnerListings() {
       setListings(data as Listing[]);
     }
     setLoading(false);
+  };
+
+  const handleDelete = async (listingId: string) => {
+    setDeletingId(listingId);
+    
+    const { error } = await supabase
+      .from('listings')
+      .delete()
+      .eq('id', listingId)
+      .eq('owner_id', user!.id);
+    
+    if (error) {
+      toast.error('Failed to delete listing');
+      console.error('Delete error:', error);
+    } else {
+      setListings(prev => prev.filter(l => l.id !== listingId));
+      toast.success('Listing removed successfully');
+    }
+    
+    setDeletingId(null);
   };
 
   return (
@@ -155,6 +188,36 @@ export default function OwnerListings() {
                         <Button variant="ghost" size="icon" className="h-8 w-8">
                           <Settings className="w-4 h-4" />
                         </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button 
+                              variant="ghost" 
+                              size="icon" 
+                              className="h-8 w-8 text-destructive hover:text-destructive hover:bg-destructive/10"
+                              disabled={deletingId === listing.id}
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Remove Parking Listing?</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                This will permanently remove "{listing.title}" from your listings. 
+                                This action cannot be undone.
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => handleDelete(listing.id)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Remove
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </div>
                   </div>
