@@ -38,6 +38,8 @@ interface BookingDetail {
     title: string;
     address: string;
     city: string;
+    latitude: number;
+    longitude: number;
   };
 }
 
@@ -58,7 +60,7 @@ export default function BookingConfirmation() {
       .from('bookings')
       .select(`
         *,
-        listing:listings(title, address, city)
+        listing:listings(title, address, city, latitude, longitude)
       `)
       .eq('id', id)
       .maybeSingle();
@@ -189,7 +191,11 @@ export default function BookingConfirmation() {
 
         {/* Actions */}
         <div className="space-y-3">
-          <Button className="w-full gap-2" size="lg">
+          <Button 
+            className="w-full gap-2" 
+            size="lg"
+            onClick={() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${booking.listing?.latitude},${booking.listing?.longitude}`, '_blank')}
+          >
             <Navigation className="w-5 h-5" />
             Get Directions
           </Button>

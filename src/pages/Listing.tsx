@@ -284,7 +284,11 @@ export default function Listing() {
             )}
 
             {/* Directions */}
-            <Button variant="outline" className="w-full gap-2">
+            <Button 
+              variant="outline" 
+              className="w-full gap-2"
+              onClick={() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${listing.latitude},${listing.longitude}`, '_blank')}
+            >
               <Navigation className="w-4 h-4" />
               Get Directions
               <ChevronRight className="w-4 h-4 ml-auto" />
