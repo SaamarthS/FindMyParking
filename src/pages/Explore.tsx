@@ -22,8 +22,10 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { ParkingMap } from '@/components/map/ParkingMap';
+import { PlacesAutocomplete } from '@/components/map/PlacesAutocomplete';
 import { useGoogleMapsKey } from '@/hooks/useGoogleMapsKey';
 import { useUserLocation } from '@/hooks/useUserLocation';
+import { LoadScript } from '@react-google-maps/api';
 
 interface Listing {
   id: string;
@@ -43,11 +45,14 @@ interface Listing {
   closing_time: string;
 }
 
+const libraries: ("places")[] = ['places'];
+
 export default function Explore() {
   const [searchQuery, setSearchQuery] = useState('');
   const [listings, setListings] = useState<Listing[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [filters, setFilters] = useState({
     maxPrice: 200,
     vehicleType: 'all',
@@ -96,6 +101,16 @@ export default function Explore() {
     listing.city.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
+  const handlePlaceSelect = (place: google.maps.places.PlaceResult) => {
+    if (place.geometry?.location) {
+      const lat = place.geometry.location.lat();
+      const lng = place.geometry.location.lng();
+      setSelectedLocation({ lat, lng });
+      setSearchQuery(place.formatted_address || place.name || '');
+      setViewMode('map');
+    }
+  };
+
   const calculateSurge = (available: number, total: number) => {
     const occupancy = 1 - (available / total);
     const surge = 1 + (occupancy * 0.5);
@@ -104,18 +119,26 @@ export default function Explore() {
 
   return (
     <AppLayout>
-      <div className="space-y-4 pt-4">
-        {/* Search & Filters */}
-        <div className="flex gap-2">
-          <div className="relative flex-1">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-            <Input
-              placeholder="Search by area, landmark..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="pl-10 h-12 rounded-xl"
-            />
-          </div>
+      <LoadScript googleMapsApiKey={apiKey || ''} libraries={libraries}>
+        <div className="space-y-4 pt-4">
+          {/* Search & Filters */}
+          <div className="flex gap-2">
+            {apiKey ? (
+              <PlacesAutocomplete 
+                onPlaceSelect={handlePlaceSelect}
+                className="flex-1"
+              />
+            ) : (
+              <div className="relative flex-1">
+                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+                <Input
+                  placeholder="Search by area, landmark..."
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  className="pl-10 h-12 rounded-xl"
+                />
+              </div>
+            )}
           
           <Sheet>
             <SheetTrigger asChild>
@@ -306,6 +329,7 @@ export default function Explore() {
                 apiKey={apiKey}
                 userLocation={userLocation}
                 onLocationRequest={requestLocation}
+                selectedLocation={selectedLocation}
               />
             ) : (
               <div className="h-full bg-muted flex items-center justify-center">
@@ -317,7 +341,8 @@ export default function Explore() {
             )}
           </div>
         )}
-      </div>
+        </div>
+      </LoadScript>
     </AppLayout>
   );
 }
