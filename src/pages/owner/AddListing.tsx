@@ -21,7 +21,6 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useGoogleMapsKey } from '@/hooks/useGoogleMapsKey';
 import { LocationPicker } from '@/components/map/LocationPicker';
-import { PlacesAutocomplete } from '@/components/map/PlacesAutocomplete';
 
 export default function AddListing() {
   const { user, isOwner } = useAuth();
@@ -191,54 +190,20 @@ export default function AddListing() {
               {/* Map Picker */}
               {apiKey ? (
                 <LoadScript googleMapsApiKey={apiKey} libraries={['places']}>
-                  <div className="space-y-4">
-                    {/* Search Location */}
-                    <div className="space-y-2">
-                      <Label>Search Location</Label>
-                      <PlacesAutocomplete
-                        placeholder="Search by area, landmark, address..."
-                        onPlaceSelect={(place) => {
-                          if (place.geometry?.location) {
-                            const lat = place.geometry.location.lat();
-                            const lng = place.geometry.location.lng();
-                            
-                            // Extract city from address components
-                            let city = '';
-                            if (place.address_components) {
-                              const cityComponent = place.address_components.find(
-                                (c) => c.types.includes('locality') || c.types.includes('administrative_area_level_2')
-                              );
-                              city = cityComponent?.long_name || '';
-                            }
-                            
-                            setFormData({
-                              ...formData,
-                              latitude: lat,
-                              longitude: lng,
-                              address: place.formatted_address || place.name || '',
-                              city: city || formData.city,
-                            });
-                          }
-                        }}
-                      />
-                    </div>
-
-                    {/* Pin Location on Map */}
-                    <div className="space-y-2">
-                      <Label>Or pin location on map</Label>
-                      <LocationPicker
-                        value={{ lat: formData.latitude, lng: formData.longitude }}
-                        onChange={(location) => {
-                          setFormData({ 
-                            ...formData, 
-                            latitude: location.lat, 
-                            longitude: location.lng,
-                            address: location.address || formData.address
-                          });
-                        }}
-                        className="h-64"
-                      />
-                    </div>
+                  <div className="space-y-2">
+                    <Label>Pin Location on Map</Label>
+                    <LocationPicker
+                      value={{ lat: formData.latitude, lng: formData.longitude }}
+                      onChange={(location) => {
+                        setFormData({ 
+                          ...formData, 
+                          latitude: location.lat, 
+                          longitude: location.lng,
+                          address: location.address || formData.address
+                        });
+                      }}
+                      className="h-64"
+                    />
                   </div>
                 </LoadScript>
               ) : (
@@ -271,31 +236,32 @@ export default function AddListing() {
                 />
               </div>
 
-              <div className="space-y-2">
-                <Label>Or enter coordinates manually</Label>
-                <div className="grid grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="latitude">Latitude</Label>
-                    <Input
-                      id="latitude"
-                      type="number"
-                      step="any"
-                      placeholder="12.9716"
-                      value={formData.latitude || ''}
-                      onChange={(e) => setFormData({ ...formData, latitude: parseFloat(e.target.value) || 0 })}
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="longitude">Longitude</Label>
-                    <Input
-                      id="longitude"
-                      type="number"
-                      step="any"
-                      placeholder="77.5946"
-                      value={formData.longitude || ''}
-                      onChange={(e) => setFormData({ ...formData, longitude: parseFloat(e.target.value) || 0 })}
-                    />
-                  </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="latitude">Latitude</Label>
+                  <Input
+                    id="latitude"
+                    type="number"
+                    step="any"
+                    placeholder="12.9716"
+                    value={formData.latitude || ''}
+                    onChange={(e) => setFormData({ ...formData, latitude: parseFloat(e.target.value) || 0 })}
+                    readOnly
+                    className="bg-muted"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="longitude">Longitude</Label>
+                  <Input
+                    id="longitude"
+                    type="number"
+                    step="any"
+                    placeholder="77.5946"
+                    value={formData.longitude || ''}
+                    onChange={(e) => setFormData({ ...formData, longitude: parseFloat(e.target.value) || 0 })}
+                    readOnly
+                    className="bg-muted"
+                  />
                 </div>
               </div>
             </CardContent>
