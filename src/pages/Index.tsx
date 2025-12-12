@@ -31,12 +31,6 @@ const Index = () => {
     },
   ];
 
-  const popularAreas = [
-    { name: "Mumbai", spots: 234, image: "🏙️" },
-    { name: "Delhi", spots: 189, image: "🏛️" },
-    { name: "Bangalore", spots: 312, image: "💻" },
-    { name: "Chennai", spots: 156, image: "🌊" },
-  ];
 
   return (
     <AppLayout hideNav={false} hideHeader={true} fullScreen={true}>
@@ -132,37 +126,6 @@ const Index = () => {
           </div>
         </section>
 
-        {/* Popular Areas Section */}
-        <section className="px-4 py-6 bg-secondary/50">
-          <div className="max-w-lg mx-auto">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-display font-semibold">
-                Popular Cities
-              </h2>
-              <Button variant="ghost" size="sm" className="text-primary">
-                View all
-                <ChevronRight className="w-4 h-4 ml-1" />
-              </Button>
-            </div>
-            <div className="grid grid-cols-2 gap-3">
-              {popularAreas.map((area, index) => (
-                <button
-                  key={index}
-                  onClick={() => navigate(`/explore?city=${area.name}`)}
-                  className="flex items-center gap-3 p-4 rounded-xl bg-card shadow-soft hover:shadow-elevated transition-all duration-200 text-left"
-                >
-                  <span className="text-2xl">{area.image}</span>
-                  <div>
-                    <p className="font-medium">{area.name}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {area.spots} spots
-                    </p>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        </section>
 
         {/* Become Owner CTA */}
         <section className="px-4 py-8">
