@@ -61,11 +61,31 @@ export default function Explore() {
   });
 
   const { apiKey, loading: apiKeyLoading } = useGoogleMapsKey();
-  const { location: userLocation, requestLocation } = useUserLocation();
+  const { location: userLocation, loading: locationLoading, requestLocation } = useUserLocation();
+
+  // Calculate distance between two coordinates (Haversine formula)
+  const calculateDistance = (lat1: number, lon1: number, lat2: number, lon2: number): number => {
+    const R = 6371; // Earth's radius in km
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLon = (lon2 - lon1) * Math.PI / 180;
+    const a = 
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  };
 
   useEffect(() => {
     fetchListings();
   }, [filters]);
+
+  // When user location is obtained, switch to map view
+  useEffect(() => {
+    if (userLocation) {
+      setViewMode('map');
+    }
+  }, [userLocation]);
 
   // Subscribe to real-time updates for listings
   useEffect(() => {
@@ -124,11 +144,21 @@ export default function Explore() {
     setLoading(false);
   };
 
-  const filteredListings = listings.filter(listing =>
+  // Filter listings by search query
+  const searchFilteredListings = listings.filter(listing =>
     listing.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     listing.address.toLowerCase().includes(searchQuery.toLowerCase()) ||
     listing.city.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  // Sort by distance if user location is available
+  const filteredListings = userLocation
+    ? [...searchFilteredListings].sort((a, b) => {
+        const distA = calculateDistance(userLocation.lat, userLocation.lng, a.latitude, a.longitude);
+        const distB = calculateDistance(userLocation.lat, userLocation.lng, b.latitude, b.longitude);
+        return distA - distB;
+      })
+    : searchFilteredListings;
 
   const handlePlaceSelect = (place: google.maps.places.PlaceResult) => {
     if (place.geometry?.location) {
@@ -261,10 +291,17 @@ export default function Explore() {
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
             {filteredListings.length} parking spots found
+            {userLocation && ' (sorted by distance)'}
           </p>
-          <Button variant="ghost" size="sm" className="text-primary" onClick={requestLocation}>
-            <Navigation className="w-4 h-4 mr-1" />
-            Near me
+          <Button 
+            variant={userLocation ? 'default' : 'ghost'} 
+            size="sm" 
+            className={userLocation ? '' : 'text-primary'} 
+            onClick={requestLocation}
+            disabled={locationLoading}
+          >
+            <Navigation className={`w-4 h-4 mr-1 ${locationLoading ? 'animate-pulse' : ''}`} />
+            {locationLoading ? 'Locating...' : userLocation ? 'Located' : 'Near me'}
           </Button>
         </div>
 
@@ -278,6 +315,9 @@ export default function Explore() {
             ) : filteredListings.length > 0 ? (
               filteredListings.map((listing) => {
                 const surge = calculateSurge(listing.available_slots, listing.total_slots);
+                const distance = userLocation 
+                  ? calculateDistance(userLocation.lat, userLocation.lng, listing.latitude, listing.longitude)
+                  : null;
                 return (
                   <Link key={listing.id} to={`/listing/${listing.id}`}>
                     <Card className="overflow-hidden hover:shadow-md transition-all hover:-translate-y-0.5">
@@ -304,6 +344,10 @@ export default function Explore() {
                             </div>
                             <p className="text-sm text-muted-foreground line-clamp-1 flex items-center gap-1 mt-1">
                               <MapPin className="w-3 h-3 flex-shrink-0" />
+                              {distance !== null && (
+                                <span className="text-primary font-medium">{distance < 1 ? `${Math.round(distance * 1000)}m` : `${distance.toFixed(1)}km`}</span>
+                              )}
+                              {distance !== null && <span>•</span>}
                               {listing.address}, {listing.city}
                             </p>
                           </div>
