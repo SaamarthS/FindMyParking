@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Bell, Car } from 'lucide-react';
+import { Car } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { NotificationBell } from '@/components/NotificationBell';
 
 export function Header() {
   const { user, profile } = useAuth();
@@ -22,10 +23,7 @@ export function Header() {
           <ThemeToggle />
           {user ? (
             <>
-              <Button variant="ghost" size="icon" className="relative">
-                <Bell className="w-5 h-5" />
-                <span className="absolute -top-0.5 -right-0.5 w-2 h-2 bg-secondary rounded-full" />
-              </Button>
+              <NotificationBell />
               <Link to="/profile">
                 <Avatar className="w-8 h-8 border-2 border-primary/20">
                   <AvatarImage src={profile?.avatar_url || ''} />
