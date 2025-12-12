@@ -167,6 +167,17 @@ serve(async (req) => {
       );
     }
 
+    // Decrement available slots
+    const { error: updateError } = await supabaseClient
+      .from('listings')
+      .update({ available_slots: listing.available_slots - 1 })
+      .eq('id', body.listing_id);
+
+    if (updateError) {
+      console.error('Failed to update available slots:', updateError);
+      // Booking was created but slot update failed - log but don't fail the request
+    }
+
     console.log('Booking created successfully:', booking.id);
 
     return new Response(
