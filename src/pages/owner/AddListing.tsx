@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { LoadScript } from '@react-google-maps/api';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import { 
   ArrowLeft, 
@@ -16,15 +16,17 @@ import {
   Bike,
   Clock,
   IndianRupee,
-  ImagePlus
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useGoogleMapsKey } from '@/hooks/useGoogleMapsKey';
+import { LocationPicker } from '@/components/map/LocationPicker';
 
 export default function AddListing() {
   const { user, isOwner } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { apiKey, loading: apiKeyLoading } = useGoogleMapsKey();
 
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -68,6 +70,11 @@ export default function AddListing() {
 
     if (formData.basePricePerHour < 5 || formData.basePricePerHour > 10000) {
       toast({ title: 'Error', description: 'Price must be between ₹5 and ₹10,000 per hour', variant: 'destructive' });
+      return;
+    }
+
+    if (!formData.latitude || !formData.longitude) {
+      toast({ title: 'Error', description: 'Please select a location on the map', variant: 'destructive' });
       return;
     }
 
@@ -180,11 +187,38 @@ export default function AddListing() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Map Picker */}
+              {apiKey ? (
+                <LoadScript googleMapsApiKey={apiKey} libraries={['places']}>
+                  <div className="space-y-2">
+                    <Label>Pin Location on Map</Label>
+                    <LocationPicker
+                      value={{ lat: formData.latitude, lng: formData.longitude }}
+                      onChange={(location) => {
+                        setFormData({ 
+                          ...formData, 
+                          latitude: location.lat, 
+                          longitude: location.lng,
+                          address: location.address || formData.address
+                        });
+                      }}
+                      className="h-64"
+                    />
+                  </div>
+                </LoadScript>
+              ) : (
+                <div className="h-64 rounded-xl bg-muted flex items-center justify-center">
+                  <p className="text-muted-foreground text-sm">
+                    {apiKeyLoading ? 'Loading map...' : 'Map unavailable'}
+                  </p>
+                </div>
+              )}
+
               <div className="space-y-2">
                 <Label htmlFor="address">Address</Label>
                 <Input
                   id="address"
-                  placeholder="Full address"
+                  placeholder="Full address (auto-filled from map)"
                   value={formData.address}
                   onChange={(e) => setFormData({ ...formData, address: e.target.value })}
                   required
@@ -212,6 +246,8 @@ export default function AddListing() {
                     placeholder="12.9716"
                     value={formData.latitude || ''}
                     onChange={(e) => setFormData({ ...formData, latitude: parseFloat(e.target.value) || 0 })}
+                    readOnly
+                    className="bg-muted"
                   />
                 </div>
                 <div className="space-y-2">
@@ -223,6 +259,8 @@ export default function AddListing() {
                     placeholder="77.5946"
                     value={formData.longitude || ''}
                     onChange={(e) => setFormData({ ...formData, longitude: parseFloat(e.target.value) || 0 })}
+                    readOnly
+                    className="bg-muted"
                   />
                 </div>
               </div>
