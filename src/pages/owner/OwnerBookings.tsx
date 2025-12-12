@@ -149,8 +149,18 @@ export default function OwnerBookings() {
         <h1 className="text-2xl font-display font-bold">Bookings</h1>
 
         {/* Stats */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-3 gap-3">
           <Card className="bg-gradient-to-br from-primary/10 to-primary/5">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                <Calendar className="w-4 h-4" />
+                <span className="text-xs">Total</span>
+              </div>
+              <p className="text-2xl font-bold">{bookings.length}</p>
+              <p className="text-xs text-muted-foreground">bookings</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-gradient-to-br from-accent/10 to-accent/5">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
                 <Clock className="w-4 h-4" />
