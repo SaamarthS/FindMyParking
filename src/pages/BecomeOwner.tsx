@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useAuth } from '@/contexts/AuthContext';
@@ -19,7 +19,7 @@ import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 
 export default function BecomeOwner() {
-  const { user, refreshProfile } = useAuth();
+  const { user, isLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
@@ -29,6 +29,13 @@ export default function BecomeOwner() {
     businessName: '',
     upiId: '',
   });
+
+  // Redirect to auth if not logged in
+  useEffect(() => {
+    if (!isLoading && !user) {
+      navigate('/auth');
+    }
+  }, [user, isLoading, navigate]);
 
   const benefits = [
     { icon: TrendingUp, title: 'Earn Extra Income', desc: 'Turn your unused parking space into a revenue stream' },
@@ -74,13 +81,12 @@ export default function BecomeOwner() {
       return;
     }
 
-    await refreshProfile();
-    toast({ title: 'Welcome, Owner!', description: 'You can now list your parking spaces.' });
-    navigate('/owner/add-listing');
+    // Force a page reload to refresh the auth context with new role
+    window.location.href = '/owner/add-listing';
   };
 
-  if (!user) {
-    navigate('/auth');
+  // Show loading or redirect if not authenticated
+  if (isLoading || !user) {
     return null;
   }
 
