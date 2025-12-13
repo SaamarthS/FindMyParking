@@ -13,6 +13,7 @@ import BookingConfirmation from "./pages/BookingConfirmation";
 import Bookings from "./pages/Bookings";
 import Profile from "./pages/Profile";
 import Settings from "./pages/Settings";
+import Help from "./pages/Help";
 import Vehicles from "./pages/Vehicles";
 import BecomeOwner from "./pages/BecomeOwner";
 import AddListing from "./pages/owner/AddListing";
@@ -40,6 +41,7 @@ const App = () => (
             <Route path="/profile" element={<Profile />} />
             <Route path="/profile/vehicles" element={<Vehicles />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/help" element={<Help />} />
             <Route path="/become-owner" element={<BecomeOwner />} />
             <Route path="/owner/add-listing" element={<AddListing />} />
             <Route path="/owner/listings" element={<OwnerListings />} />
