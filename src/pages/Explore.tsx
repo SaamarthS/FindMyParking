@@ -47,6 +47,7 @@ export default function Explore() {
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | null>(null);
+  const [searchLocation, setSearchLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [filters, setFilters] = useState({
     maxPrice: 200,
     vehicleType: 'all',
@@ -135,23 +136,21 @@ export default function Explore() {
     setLoading(false);
   };
 
-  // Filter listings by search query
-  const searchFilteredListings = listings.filter(listing =>
-    listing.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    listing.address.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    listing.city.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Get reference location: searched location takes priority, then user location
+  const referenceLocation = searchLocation || userLocation;
 
-  // Sort by distance if user location is available
-  const filteredListings = userLocation
-    ? [...searchFilteredListings].sort((a, b) => {
-        const distA = calculateDistance(userLocation.lat, userLocation.lng, a.latitude, a.longitude);
-        const distB = calculateDistance(userLocation.lat, userLocation.lng, b.latitude, b.longitude);
-        return distA - distB;
-      })
-    : searchFilteredListings;
+  // Sort listings by distance from reference location (searched destination or user location)
+  const filteredListings = referenceLocation
+    ? [...listings]
+        .map(listing => ({
+          ...listing,
+          distance: calculateDistance(referenceLocation.lat, referenceLocation.lng, listing.latitude, listing.longitude)
+        }))
+        .sort((a, b) => a.distance - b.distance)
+    : listings.map(listing => ({ ...listing, distance: null as number | null }));
 
   const handlePlaceSelect = (result: { lat: number; lng: number; address: string; city?: string }) => {
+    setSearchLocation({ lat: result.lat, lng: result.lng });
     setSelectedLocation({ lat: result.lat, lng: result.lng });
     setSearchQuery(result.address);
     setViewMode('map');
@@ -266,18 +265,34 @@ export default function Explore() {
         <div className="flex items-center justify-between">
           <p className="text-sm text-muted-foreground">
             {filteredListings.length} parking spots found
-            {userLocation && ' (sorted by distance)'}
+            {searchLocation && ` near "${searchQuery.split(',')[0]}"`}
+            {!searchLocation && referenceLocation && ' (sorted by distance)'}
           </p>
-          <Button 
-            variant={userLocation ? 'default' : 'ghost'} 
-            size="sm" 
-            className={userLocation ? '' : 'text-primary'} 
-            onClick={requestLocation}
-            disabled={locationLoading}
-          >
-            <Navigation className={`w-4 h-4 mr-1 ${locationLoading ? 'animate-pulse' : ''}`} />
-            {locationLoading ? 'Locating...' : userLocation ? 'Located' : 'Near me'}
-          </Button>
+          <div className="flex gap-2">
+            {searchLocation && (
+              <Button 
+                variant="ghost" 
+                size="sm" 
+                onClick={() => {
+                  setSearchLocation(null);
+                  setSelectedLocation(null);
+                  setSearchQuery('');
+                }}
+              >
+                Clear search
+              </Button>
+            )}
+            <Button 
+              variant={userLocation ? 'default' : 'ghost'} 
+              size="sm" 
+              className={userLocation ? '' : 'text-primary'} 
+              onClick={requestLocation}
+              disabled={locationLoading}
+            >
+              <Navigation className={`w-4 h-4 mr-1 ${locationLoading ? 'animate-pulse' : ''}`} />
+              {locationLoading ? 'Locating...' : userLocation ? 'Located' : 'Near me'}
+            </Button>
+          </div>
         </div>
 
         {/* Listings */}
@@ -290,9 +305,7 @@ export default function Explore() {
             ) : filteredListings.length > 0 ? (
               filteredListings.map((listing) => {
                 const surge = calculateSurge(listing.available_slots, listing.total_slots);
-                const distance = userLocation 
-                  ? calculateDistance(userLocation.lat, userLocation.lng, listing.latitude, listing.longitude)
-                  : null;
+                const distance = listing.distance;
                 return (
                   <Link key={listing.id} to={`/listing/${listing.id}`}>
                     <Card className="overflow-hidden hover:shadow-md transition-all hover:-translate-y-0.5">
