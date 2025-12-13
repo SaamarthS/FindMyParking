@@ -285,10 +285,10 @@ export default function Listing() {
 
             {/* Directions */}
             <a 
-              href={`https://www.google.com/maps/dir/?api=1&destination=${listing.latitude},${listing.longitude}`}
+              href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${listing.address}, ${listing.city}`)}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="w-full"
+              className="w-full block"
             >
               <Button 
                 variant="outline" 

@@ -107,6 +107,11 @@ export default function BookingConfirmation() {
     ['pending', 'confirmed'].includes(booking.status) && 
     isFuture(new Date(booking.start_time));
 
+  const mapsSearchUrl = booking
+    ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${booking.listing.address}, ${booking.listing.city}`)}`
+    : undefined;
+
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -191,14 +196,20 @@ export default function BookingConfirmation() {
 
         {/* Actions */}
         <div className="space-y-3">
-          <Button 
-            className="w-full gap-2" 
-            size="lg"
-            onClick={() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${booking.listing?.latitude},${booking.listing?.longitude}`, '_blank')}
+          <a
+            href={mapsSearchUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-full block"
           >
-            <Navigation className="w-5 h-5" />
-            Get Directions
-          </Button>
+            <Button 
+              className="w-full gap-2" 
+              size="lg"
+            >
+              <Navigation className="w-5 h-5" />
+              Get Directions
+            </Button>
+          </a>
           <Link to="/bookings">
             <Button variant="outline" className="w-full" size="lg">
               View My Bookings
