@@ -37,11 +37,6 @@ const Index = () => {
     },
   ];
 
-  const stats = [
-    { value: "10K+", label: "Happy Drivers" },
-    { value: "500+", label: "Parking Spots" },
-    { value: "4.9", label: "App Rating" },
-  ];
 
   return (
     <AppLayout hideNav={false} hideHeader={true} fullScreen={true}>
@@ -125,15 +120,6 @@ const Index = () => {
               </Button>
             </div>
 
-            {/* Stats */}
-            <div className="flex justify-center gap-8 mt-10 animate-fade-up" style={{ animationDelay: "0.6s", opacity: 0 }}>
-              {stats.map((stat, index) => (
-                <div key={index} className="text-center">
-                  <div className="text-2xl font-display font-bold text-primary-foreground">{stat.value}</div>
-                  <div className="text-xs text-primary-foreground/60 font-medium">{stat.label}</div>
-                </div>
-              ))}
-            </div>
           </div>
         </section>
 
