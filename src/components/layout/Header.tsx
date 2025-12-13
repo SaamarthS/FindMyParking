@@ -4,7 +4,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationBell } from '@/components/NotificationBell';
-import logo from '@/assets/logo.jpg';
+import logo from '@/assets/logo.png';
 
 export function Header() {
   const { user, profile } = useAuth();
