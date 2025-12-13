@@ -1,10 +1,10 @@
 import { Link } from 'react-router-dom';
-import { Car } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useAuth } from '@/contexts/AuthContext';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { NotificationBell } from '@/components/NotificationBell';
+import logo from '@/assets/logo.jpg';
 
 export function Header() {
   const { user, profile } = useAuth();
@@ -12,11 +12,8 @@ export function Header() {
   return (
     <header className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/50 safe-area-inset-top">
       <div className="flex items-center justify-between h-14 px-4 max-w-7xl mx-auto">
-        <Link to="/" className="flex items-center gap-2">
-          <div className="w-8 h-8 rounded-lg gradient-primary flex items-center justify-center">
-            <Car className="w-4 h-4 text-primary-foreground" />
-          </div>
-          <span className="font-display font-bold text-lg hidden sm:block">FindMyParking</span>
+        <Link to="/" className="flex items-center">
+          <img src={logo} alt="FindMyParking" className="h-10 w-auto" />
         </Link>
 
         <div className="flex items-center gap-1">

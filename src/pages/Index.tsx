@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, MapPin, Car, Clock, Shield, Star, ChevronRight, LogIn, Sparkles, Zap } from "lucide-react";
+import { Search, MapPin, Clock, Shield, Star, ChevronRight, LogIn, Sparkles, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
+import logo from "@/assets/logo.jpg";
 
 const Index = () => {
   const navigate = useNavigate();
@@ -71,14 +72,9 @@ const Index = () => {
           )}
           
           <div className="relative z-10 max-w-lg mx-auto">
-            {/* Logo & Title */}
+            {/* Logo */}
             <div className="text-center mb-10 animate-fade-up" style={{ animationDelay: "0.1s", opacity: 0 }}>
-              <div className="inline-flex items-center justify-center w-20 h-20 rounded-3xl bg-primary-foreground/20 backdrop-blur-md mb-5 animate-glow-pulse shadow-lg">
-                <Car className="w-10 h-10 text-primary-foreground" />
-              </div>
-              <h1 className="text-4xl font-display font-bold text-primary-foreground mb-3 tracking-tight">
-                FindMyParking
-              </h1>
+              <img src={logo} alt="FindMyParking" className="h-32 w-auto mx-auto mb-3 animate-glow-pulse" />
               <p className="text-primary-foreground/80 text-lg font-light">
                 Find & book parking spots instantly
               </p>
