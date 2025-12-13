@@ -16,6 +16,7 @@ import EditProfile from "./pages/EditProfile";
 import Settings from "./pages/Settings";
 import Help from "./pages/Help";
 import Terms from "./pages/Terms";
+import VerifyIdentity from "./pages/VerifyIdentity";
 import Vehicles from "./pages/Vehicles";
 import BecomeOwner from "./pages/BecomeOwner";
 import AddListing from "./pages/owner/AddListing";
@@ -43,6 +44,7 @@ const App = () => (
             <Route path="/profile" element={<Profile />} />
             <Route path="/profile/edit" element={<EditProfile />} />
             <Route path="/profile/vehicles" element={<Vehicles />} />
+            <Route path="/profile/verify" element={<VerifyIdentity />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/help" element={<Help />} />
             <Route path="/terms" element={<Terms />} />
