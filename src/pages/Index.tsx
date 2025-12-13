@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppLayout } from "@/components/layout/AppLayout";
 import { useAuth } from "@/contexts/AuthContext";
-import logo from "@/assets/logo.jpg";
+import logo from "@/assets/logo.png";
 
 const Index = () => {
   const navigate = useNavigate();
