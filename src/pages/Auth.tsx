@@ -7,7 +7,8 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Car, MapPin, Shield, Building2, User } from 'lucide-react';
+import { MapPin, Shield, Building2, User } from 'lucide-react';
+import logo from '@/assets/logo.png';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import { z } from 'zod';
@@ -140,10 +141,7 @@ export default function Auth() {
       <div className="w-full max-w-md space-y-8 animate-slide-up">
         {/* Logo & Branding */}
         <div className="text-center space-y-4">
-          <div className="inline-flex items-center justify-center w-16 h-16 rounded-2xl gradient-primary shadow-glow">
-            <Car className="w-8 h-8 text-primary-foreground" />
-          </div>
-          <h1 className="text-3xl font-display font-bold text-gradient">FindMyParking</h1>
+          <img src={logo} alt="FindMyParking" className="h-24 w-auto mx-auto" />
           <p className="text-muted-foreground">Find & book parking spots instantly</p>
         </div>
 
