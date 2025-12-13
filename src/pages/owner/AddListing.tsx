@@ -1,6 +1,5 @@
-import { useState, useRef } from 'react';
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LoadScript } from '@react-google-maps/api';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -19,15 +18,13 @@ import {
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
-import { useGoogleMapsKey } from '@/hooks/useGoogleMapsKey';
-import { LocationPicker } from '@/components/map/LocationPicker';
-import { PlacesAutocomplete } from '@/components/map/PlacesAutocomplete';
+import { LeafletLocationPicker } from '@/components/map/LeafletLocationPicker';
+import { LocationSearchInput } from '@/components/map/LocationSearchInput';
 
 export default function AddListing() {
   const { user, isOwner } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { apiKey, loading: apiKeyLoading } = useGoogleMapsKey();
 
   const [loading, setLoading] = useState(false);
   const [formData, setFormData] = useState({
@@ -188,64 +185,39 @@ export default function AddListing() {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
+              {/* Search Location */}
+              <div className="space-y-2">
+                <Label>Search Location</Label>
+                <LocationSearchInput
+                  placeholder="Search by area, landmark, address..."
+                  onPlaceSelect={(result) => {
+                    setFormData({ 
+                      ...formData, 
+                      latitude: result.lat, 
+                      longitude: result.lng,
+                      address: result.address,
+                      city: result.city || formData.city
+                    });
+                  }}
+                />
+              </div>
+              
               {/* Map Picker */}
-              {apiKey ? (
-                <LoadScript googleMapsApiKey={apiKey} libraries={['places']}>
-                  <div className="space-y-4">
-                    <div className="space-y-2">
-                      <Label>Search Location</Label>
-                      <PlacesAutocomplete
-                        placeholder="Search by area, landmark, address..."
-                        onPlaceSelect={(place) => {
-                          if (place.geometry?.location) {
-                            const lat = place.geometry.location.lat();
-                            const lng = place.geometry.location.lng();
-                            
-                            // Extract city from address components
-                            let city = '';
-                            if (place.address_components) {
-                              const cityComponent = place.address_components.find(
-                                (c) => c.types.includes('locality') || c.types.includes('administrative_area_level_2')
-                              );
-                              city = cityComponent?.long_name || '';
-                            }
-                            
-                            setFormData({ 
-                              ...formData, 
-                              latitude: lat, 
-                              longitude: lng,
-                              address: place.formatted_address || place.name || '',
-                              city: city || formData.city
-                            });
-                          }
-                        }}
-                      />
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label>Pin Location on Map</Label>
-                      <LocationPicker
-                        value={{ lat: formData.latitude, lng: formData.longitude }}
-                        onChange={(location) => {
-                          setFormData({ 
-                            ...formData, 
-                            latitude: location.lat, 
-                            longitude: location.lng,
-                            address: location.address || formData.address
-                          });
-                        }}
-                        className="h-64"
-                      />
-                    </div>
-                  </div>
-                </LoadScript>
-              ) : (
-                <div className="h-64 rounded-xl bg-muted flex items-center justify-center">
-                  <p className="text-muted-foreground text-sm">
-                    {apiKeyLoading ? 'Loading map...' : 'Map unavailable'}
-                  </p>
-                </div>
-              )}
+              <div className="space-y-2">
+                <Label>Pin Location on Map</Label>
+                <LeafletLocationPicker
+                  value={{ lat: formData.latitude, lng: formData.longitude }}
+                  onChange={(location) => {
+                    setFormData({ 
+                      ...formData, 
+                      latitude: location.lat, 
+                      longitude: location.lng,
+                      address: location.address || formData.address
+                    });
+                  }}
+                  className="h-64"
+                />
+              </div>
 
               <div className="space-y-2">
                 <Label htmlFor="address">Address</Label>

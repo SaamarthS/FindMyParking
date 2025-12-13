@@ -2,14 +2,12 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';
 import { 
-  Search, 
   MapPin, 
   Car, 
   Bike, 
@@ -21,11 +19,9 @@ import {
   Navigation
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
-import { ParkingMap } from '@/components/map/ParkingMap';
-import { PlacesAutocomplete } from '@/components/map/PlacesAutocomplete';
-import { useGoogleMapsKey } from '@/hooks/useGoogleMapsKey';
+import { LeafletMap } from '@/components/map/LeafletMap';
+import { LocationSearchInput } from '@/components/map/LocationSearchInput';
 import { useUserLocation } from '@/hooks/useUserLocation';
-import { LoadScript } from '@react-google-maps/api';
 
 interface Listing {
   id: string;
@@ -45,8 +41,6 @@ interface Listing {
   closing_time: string;
 }
 
-const libraries: ("places")[] = ['places'];
-
 export default function Explore() {
   const [searchQuery, setSearchQuery] = useState('');
   const [listings, setListings] = useState<Listing[]>([]);
@@ -60,7 +54,6 @@ export default function Explore() {
     available: false,
   });
 
-  const { apiKey, loading: apiKeyLoading } = useGoogleMapsKey();
   const { location: userLocation, loading: locationLoading, requestLocation } = useUserLocation();
 
   // Calculate distance between two coordinates (Haversine formula)
@@ -160,14 +153,10 @@ export default function Explore() {
       })
     : searchFilteredListings;
 
-  const handlePlaceSelect = (place: google.maps.places.PlaceResult) => {
-    if (place.geometry?.location) {
-      const lat = place.geometry.location.lat();
-      const lng = place.geometry.location.lng();
-      setSelectedLocation({ lat, lng });
-      setSearchQuery(place.formatted_address || place.name || '');
-      setViewMode('map');
-    }
+  const handlePlaceSelect = (result: { lat: number; lng: number; address: string; city?: string }) => {
+    setSelectedLocation({ lat: result.lat, lng: result.lng });
+    setSearchQuery(result.address);
+    setViewMode('map');
   };
 
   const calculateSurge = (available: number, total: number) => {
@@ -178,27 +167,15 @@ export default function Explore() {
 
   return (
     <AppLayout>
-      <LoadScript googleMapsApiKey={apiKey || ''} libraries={libraries}>
-        <div className="space-y-4 pt-4">
-          {/* Search & Filters */}
-          <div className="flex gap-2">
-            {apiKey ? (
-              <PlacesAutocomplete 
-                onPlaceSelect={handlePlaceSelect}
-                className="flex-1"
-              />
-            ) : (
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-                <Input
-                  placeholder="Search by area, landmark..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 h-12 rounded-xl"
-                />
-              </div>
-            )}
-          
+      <div className="space-y-4 pt-4">
+        {/* Search & Filters */}
+        <div className="flex gap-2">
+          <LocationSearchInput 
+            onPlaceSelect={handlePlaceSelect}
+            placeholder="Search by area, landmark..."
+            className="flex-1"
+          />
+        
           <Sheet>
             <SheetTrigger asChild>
               <Button variant="outline" size="icon" className="h-12 w-12 rounded-xl">
@@ -389,33 +366,15 @@ export default function Explore() {
           </div>
         ) : (
           <div className="h-[60vh] rounded-2xl overflow-hidden">
-            {apiKeyLoading ? (
-              <div className="h-full bg-muted flex items-center justify-center">
-                <div className="text-center space-y-2">
-                  <MapPin className="w-12 h-12 text-muted-foreground mx-auto animate-pulse" />
-                  <p className="text-muted-foreground">Loading map...</p>
-                </div>
-              </div>
-            ) : apiKey ? (
-              <ParkingMap 
-                listings={filteredListings} 
-                apiKey={apiKey}
-                userLocation={userLocation}
-                onLocationRequest={requestLocation}
-                selectedLocation={selectedLocation}
-              />
-            ) : (
-              <div className="h-full bg-muted flex items-center justify-center">
-                <div className="text-center space-y-2">
-                  <MapPin className="w-12 h-12 text-destructive mx-auto" />
-                  <p className="text-muted-foreground">Map unavailable</p>
-                </div>
-              </div>
-            )}
+            <LeafletMap 
+              listings={filteredListings} 
+              userLocation={userLocation}
+              onLocationRequest={requestLocation}
+              selectedLocation={selectedLocation}
+            />
           </div>
         )}
-        </div>
-      </LoadScript>
+      </div>
     </AppLayout>
   );
 }
