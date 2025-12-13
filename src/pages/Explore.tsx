@@ -69,16 +69,14 @@ export default function Explore() {
     return R * c;
   };
 
+  // Auto-request location on page load
+  useEffect(() => {
+    requestLocation();
+  }, []);
+
   useEffect(() => {
     fetchListings();
   }, [filters]);
-
-  // When user location is obtained, switch to map view
-  useEffect(() => {
-    if (userLocation) {
-      setViewMode('map');
-    }
-  }, [userLocation]);
 
   // Subscribe to real-time updates for listings
   useEffect(() => {
