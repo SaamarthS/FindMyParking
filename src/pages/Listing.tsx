@@ -284,15 +284,21 @@ export default function Listing() {
             )}
 
             {/* Directions */}
-            <Button 
-              variant="outline" 
-              className="w-full gap-2"
-              onClick={() => window.open(`https://www.google.com/maps/dir/?api=1&destination=${listing.latitude},${listing.longitude}`, '_blank')}
+            <a 
+              href={`https://www.google.com/maps/dir/?api=1&destination=${listing.latitude},${listing.longitude}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full"
             >
-              <Navigation className="w-4 h-4" />
-              Get Directions
-              <ChevronRight className="w-4 h-4 ml-auto" />
-            </Button>
+              <Button 
+                variant="outline" 
+                className="w-full gap-2"
+              >
+                <Navigation className="w-4 h-4" />
+                Get Directions
+                <ChevronRight className="w-4 h-4 ml-auto" />
+              </Button>
+            </a>
           </CardContent>
         </Card>
       </div>
