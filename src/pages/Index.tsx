@@ -1,12 +1,14 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Search, MapPin, Car, Clock, Shield, Star, ChevronRight } from "lucide-react";
+import { Search, MapPin, Car, Clock, Shield, Star, ChevronRight, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { useAuth } from "@/contexts/AuthContext";
 
 const Index = () => {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [searchQuery, setSearchQuery] = useState("");
 
   const handleSearch = () => {
@@ -38,6 +40,20 @@ const Index = () => {
         {/* Hero Section */}
         <section className="relative px-4 pt-12 pb-8 gradient-primary">
           <div className="absolute inset-0 bg-gradient-to-b from-transparent to-background/10" />
+          
+          {/* Sign In Button - Top Right */}
+          {!user && (
+            <div className="absolute top-4 right-4 z-20">
+              <Button
+                variant="secondary"
+                className="rounded-full px-4 py-2 h-auto text-sm bg-primary-foreground/20 text-primary-foreground border-0 hover:bg-primary-foreground/30"
+                onClick={() => navigate("/auth")}
+              >
+                <LogIn className="w-4 h-4 mr-2" />
+                Sign In
+              </Button>
+            </div>
+          )}
           
           <div className="relative z-10 max-w-lg mx-auto">
             {/* Logo & Title */}
