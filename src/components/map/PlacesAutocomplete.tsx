@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Autocomplete } from '@react-google-maps/api';
 import { Input } from '@/components/ui/input';
 import { Search, X } from 'lucide-react';
@@ -25,7 +25,7 @@ export function PlacesAutocomplete({
   const onPlaceChanged = () => {
     if (autocompleteRef.current) {
       const place = autocompleteRef.current.getPlace();
-      if (place.geometry) {
+      if (place && place.geometry) {
         setInputValue(place.formatted_address || place.name || '');
         onPlaceSelect(place);
       }
@@ -43,6 +43,8 @@ export function PlacesAutocomplete({
       options={{
         types: ['geocode', 'establishment'],
         componentRestrictions: { country: 'in' },
+        // Ensure we receive all the fields we rely on
+        fields: ['formatted_address', 'geometry', 'name', 'address_components'],
       }}
     >
       <div className={`relative ${className}`}>
