@@ -23,6 +23,7 @@ import BecomeOwner from "./pages/BecomeOwner";
 import AddListing from "./pages/owner/AddListing";
 import OwnerListings from "./pages/owner/Listings";
 import OwnerBookings from "./pages/owner/OwnerBookings";
+import OwnerEarnings from "./pages/owner/OwnerEarnings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -54,6 +55,7 @@ const App = () => (
             <Route path="/owner/add-listing" element={<AddListing />} />
             <Route path="/owner/listings" element={<OwnerListings />} />
             <Route path="/owner/bookings" element={<OwnerBookings />} />
+            <Route path="/owner/earnings" element={<OwnerEarnings />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>
