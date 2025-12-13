@@ -74,7 +74,7 @@ const Index = () => {
           <div className="relative z-10 max-w-lg mx-auto">
             {/* Logo */}
             <div className="text-center mb-10 animate-fade-up" style={{ animationDelay: "0.1s", opacity: 0 }}>
-              <img src={logo} alt="FindMyParking" className="h-32 w-auto mx-auto mb-3 animate-glow-pulse" />
+              <img src={logo} alt="FindMyParking" className="h-48 w-auto mx-auto mb-3 animate-glow-pulse" />
               <p className="text-primary-foreground/80 text-lg font-light">
                 Find & book parking spots instantly
               </p>

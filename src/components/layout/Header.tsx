@@ -13,7 +13,7 @@ export function Header() {
     <header className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/50 safe-area-inset-top">
       <div className="flex items-center justify-between h-14 px-4 max-w-7xl mx-auto">
         <Link to="/" className="flex items-center">
-          <img src={logo} alt="FindMyParking" className="h-10 w-auto" />
+          <img src={logo} alt="FindMyParking" className="h-14 w-auto" />
         </Link>
 
         <div className="flex items-center gap-1">
