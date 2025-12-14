@@ -1,7 +1,7 @@
 project_id = "grsxrcwowcvfcsqzdnrw"
 
 [functions.get-maps-config]
-verify_jwt = false
+verify_jwt = true
 
 [functions.close-expired-bookings]
 verify_jwt = false
