@@ -184,18 +184,16 @@ export default function Explore() {
       if (listing.available_slots <= 0) return false;
 
       // Check availability type for today
-      if (listing.availability_type === 'weekdays') {
+      if (listing.availability_type === 'weekdays_only') {
         if (currentDayOfWeek === 0 || currentDayOfWeek === 6) return false;
-      } else if (listing.availability_type === 'weekends') {
+      } else if (listing.availability_type === 'weekends_only') {
         if (currentDayOfWeek !== 0 && currentDayOfWeek !== 6) return false;
-      } else if (listing.availability_type === 'custom') {
+      } else if (listing.availability_type === 'custom_days') {
         const availableDays = listing.available_days || [];
+        if (!availableDays.includes(currentDayOfWeek)) return false;
+      } else if (listing.availability_type === 'specific_dates') {
         const availableDates = listing.available_dates || [];
-        
-        const isDayAvailable = availableDays.includes(currentDayOfWeek);
-        const isDateAvailable = availableDates.some(d => d === todayStr);
-        
-        if (!isDayAvailable && !isDateAvailable) return false;
+        if (!availableDates.some(d => d === todayStr)) return false;
       }
 
       // Check if currently within operating hours
@@ -220,18 +218,16 @@ export default function Explore() {
     const dateStr = format(selectedDate, 'yyyy-MM-dd');
 
     // Check availability type
-    if (listing.availability_type === 'weekdays') {
+    if (listing.availability_type === 'weekdays_only') {
       if (selectedDayOfWeek === 0 || selectedDayOfWeek === 6) return false;
-    } else if (listing.availability_type === 'weekends') {
+    } else if (listing.availability_type === 'weekends_only') {
       if (selectedDayOfWeek !== 0 && selectedDayOfWeek !== 6) return false;
-    } else if (listing.availability_type === 'custom') {
+    } else if (listing.availability_type === 'custom_days') {
       const availableDays = listing.available_days || [];
+      if (!availableDays.includes(selectedDayOfWeek)) return false;
+    } else if (listing.availability_type === 'specific_dates') {
       const availableDates = listing.available_dates || [];
-      
-      const isDayAvailable = availableDays.includes(selectedDayOfWeek);
-      const isDateAvailable = availableDates.some(d => d === dateStr);
-      
-      if (!isDayAvailable && !isDateAvailable) return false;
+      if (!availableDates.some(d => d === dateStr)) return false;
     }
 
     // Check opening hours (if not 24 hours)
