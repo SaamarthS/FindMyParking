@@ -40,43 +40,53 @@ export default function OwnerBookings() {
       navigate('/become-owner');
       return;
     }
-    fetchBookings();
 
-    // Subscribe to real-time booking updates
-    const channel = supabase
-      .channel('owner-bookings')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'bookings',
-        },
-        () => {
-          fetchBookings();
-        }
-      )
-      .subscribe();
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+
+    const setupSubscription = async () => {
+      // First get the owner's listing IDs
+      const { data: listings } = await supabase
+        .from('listings')
+        .select('id')
+        .eq('owner_id', user.id);
+
+      if (!listings || listings.length === 0) {
+        setLoading(false);
+        return;
+      }
+
+      const listingIds = listings.map(l => l.id);
+      
+      // Initial fetch
+      await fetchBookingsWithIds(listingIds);
+
+      // Subscribe with filter for owner's listings only
+      channel = supabase
+        .channel('owner-bookings-realtime')
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'bookings',
+            filter: `listing_id=in.(${listingIds.join(',')})`
+          },
+          () => {
+            // Small delay to ensure transaction is committed
+            setTimeout(() => fetchBookingsWithIds(listingIds), 100);
+          }
+        )
+        .subscribe();
+    };
+
+    setupSubscription();
 
     return () => {
-      supabase.removeChannel(channel);
+      if (channel) supabase.removeChannel(channel);
     };
   }, [user, isOwner]);
 
-  const fetchBookings = async () => {
-    // First get the owner's listing IDs
-    const { data: listings } = await supabase
-      .from('listings')
-      .select('id')
-      .eq('owner_id', user!.id);
-
-    if (!listings || listings.length === 0) {
-      setLoading(false);
-      return;
-    }
-
-    const listingIds = listings.map(l => l.id);
-
+  const fetchBookingsWithIds = async (listingIds: string[]) => {
     const { data } = await supabase
       .from('bookings')
       .select(`
