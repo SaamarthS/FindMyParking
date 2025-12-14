@@ -109,6 +109,10 @@ export default function OwnerBookings() {
     .filter(b => b.status === 'completed' || b.status === 'confirmed')
     .reduce((acc, b) => acc + b.total_price, 0);
 
+  const todayEarnings = todayBookings
+    .filter(b => b.status === 'completed' || b.status === 'confirmed')
+    .reduce((acc, b) => acc + b.total_price, 0);
+
   const getStatusColor = (status: string) => {
     switch (status) {
       case 'confirmed': return 'bg-primary/10 text-primary';
@@ -149,35 +153,43 @@ export default function OwnerBookings() {
         <h1 className="text-2xl font-display font-bold">Bookings</h1>
 
         {/* Stats */}
-        <div className="grid grid-cols-3 gap-3">
+        <div className="grid grid-cols-2 gap-3">
           <Card className="bg-gradient-to-br from-primary/10 to-primary/5">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
                 <Calendar className="w-4 h-4" />
-                <span className="text-xs">Total</span>
+                <span className="text-xs">Total Bookings</span>
               </div>
               <p className="text-2xl font-bold">{bookings.length}</p>
-              <p className="text-xs text-muted-foreground">bookings</p>
-            </CardContent>
-          </Card>
-          <Card className="bg-gradient-to-br from-accent/10 to-accent/5">
-            <CardContent className="p-4">
-              <div className="flex items-center gap-2 text-muted-foreground mb-1">
-                <Clock className="w-4 h-4" />
-                <span className="text-xs">Today</span>
-              </div>
-              <p className="text-2xl font-bold">{todayBookings.length}</p>
-              <p className="text-xs text-muted-foreground">bookings</p>
             </CardContent>
           </Card>
           <Card className="bg-gradient-to-br from-secondary/10 to-secondary/5">
             <CardContent className="p-4">
               <div className="flex items-center gap-2 text-muted-foreground mb-1">
                 <IndianRupee className="w-4 h-4" />
-                <span className="text-xs">Earnings</span>
+                <span className="text-xs">Total Earnings</span>
               </div>
               <p className="text-2xl font-bold">₹{totalEarnings}</p>
-              <p className="text-xs text-muted-foreground">total</p>
+            </CardContent>
+          </Card>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Card className="bg-gradient-to-br from-accent/10 to-accent/5">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                <Clock className="w-4 h-4" />
+                <span className="text-xs">Today's Bookings</span>
+              </div>
+              <p className="text-2xl font-bold">{todayBookings.length}</p>
+            </CardContent>
+          </Card>
+          <Card className="bg-gradient-to-br from-accent/10 to-accent/5">
+            <CardContent className="p-4">
+              <div className="flex items-center gap-2 text-muted-foreground mb-1">
+                <IndianRupee className="w-4 h-4" />
+                <span className="text-xs">Today's Earnings</span>
+              </div>
+              <p className="text-2xl font-bold">₹{todayEarnings}</p>
             </CardContent>
           </Card>
         </div>
