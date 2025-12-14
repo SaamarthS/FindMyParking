@@ -29,73 +29,106 @@ export function NotificationBell() {
   const [listingIds, setListingIds] = useState<string[]>([]);
 
   useEffect(() => {
-    if (!user || !isOwner) return;
+    if (!user) return;
 
-    const fetchListingsAndBookings = async () => {
-      // Get owner's listings
-      const { data: listings } = await supabase
-        .from('listings')
-        .select('id, title')
-        .eq('owner_id', user.id);
+    const fetchNotifications = async () => {
+      if (isOwner) {
+        // Owner: Get bookings for their listings
+        const { data: listings } = await supabase
+          .from('listings')
+          .select('id, title')
+          .eq('owner_id', user.id);
 
-      if (!listings || listings.length === 0) return;
+        if (!listings || listings.length === 0) return;
 
-      const ids = listings.map(l => l.id);
-      setListingIds(ids);
+        const ids = listings.map(l => l.id);
+        setListingIds(ids);
 
-      // Get recent bookings for these listings
-      const { data: bookings } = await supabase
-        .from('bookings')
-        .select('id, listing_id, total_price, created_at')
-        .in('listing_id', ids)
-        .order('created_at', { ascending: false })
-        .limit(10);
+        const { data: bookings } = await supabase
+          .from('bookings')
+          .select('id, listing_id, total_price, created_at')
+          .in('listing_id', ids)
+          .order('created_at', { ascending: false })
+          .limit(10);
 
-      if (bookings) {
-        const notifs = bookings.map(b => ({
-          id: b.id,
-          listing_title: listings.find(l => l.id === b.listing_id)?.title || 'Parking Spot',
-          total_price: b.total_price,
-          created_at: b.created_at,
-          read: false,
-        }));
-        setNotifications(notifs);
-        setUnreadCount(notifs.length);
+        if (bookings) {
+          const notifs = bookings.map(b => ({
+            id: b.id,
+            listing_title: listings.find(l => l.id === b.listing_id)?.title || 'Parking Spot',
+            total_price: b.total_price,
+            created_at: b.created_at,
+            read: false,
+          }));
+          setNotifications(notifs);
+          setUnreadCount(notifs.length);
+        }
+      } else {
+        // User: Get their own bookings
+        const { data: bookings } = await supabase
+          .from('bookings')
+          .select('id, listing_id, total_price, created_at, status, listings(title)')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(10);
+
+        if (bookings) {
+          const notifs = bookings.map(b => ({
+            id: b.id,
+            listing_title: (b.listings as any)?.title || 'Parking Spot',
+            total_price: b.total_price,
+            created_at: b.created_at,
+            read: false,
+          }));
+          setNotifications(notifs);
+          setUnreadCount(notifs.length);
+        }
       }
     };
 
-    fetchListingsAndBookings();
+    fetchNotifications();
 
-    // Subscribe to new bookings
+    // Subscribe to booking changes
     const channel = supabase
       .channel('notification-bell')
       .on(
         'postgres_changes',
         {
-          event: 'INSERT',
+          event: '*',
           schema: 'public',
           table: 'bookings',
         },
         async (payload) => {
-          const newBooking = payload.new as { id: string; listing_id: string; total_price: number; created_at: string };
+          const booking = payload.new as { id: string; listing_id: string; user_id: string; total_price: number; created_at: string; status: string };
           
-          if (listingIds.includes(newBooking.listing_id)) {
+          // For owners: check if booking is for their listing
+          // For users: check if it's their booking
+          const isRelevant = isOwner 
+            ? listingIds.includes(booking.listing_id)
+            : booking.user_id === user.id;
+
+          if (isRelevant) {
             const { data: listing } = await supabase
               .from('listings')
               .select('title')
-              .eq('id', newBooking.listing_id)
+              .eq('id', booking.listing_id)
               .maybeSingle();
 
             const newNotif: Notification = {
-              id: newBooking.id,
+              id: booking.id,
               listing_title: listing?.title || 'Parking Spot',
-              total_price: newBooking.total_price,
-              created_at: newBooking.created_at,
+              total_price: booking.total_price,
+              created_at: booking.created_at,
               read: false,
             };
 
-            setNotifications(prev => [newNotif, ...prev.slice(0, 9)]);
-            setUnreadCount(prev => prev + 1);
+            if (payload.eventType === 'INSERT') {
+              setNotifications(prev => [newNotif, ...prev.slice(0, 9)]);
+              setUnreadCount(prev => prev + 1);
+            } else if (payload.eventType === 'UPDATE') {
+              setNotifications(prev => 
+                prev.map(n => n.id === booking.id ? { ...newNotif, read: n.read } : n)
+              );
+            }
           }
         }
       )
@@ -108,17 +141,16 @@ export function NotificationBell() {
 
   const handleOpenChange = (open: boolean) => {
     if (open) {
-      // Mark all as read when dropdown opens
       setUnreadCount(0);
       setNotifications(prev => prev.map(n => ({ ...n, read: true })));
     }
   };
 
   const handleViewAll = () => {
-    navigate('/owner/bookings');
+    navigate(isOwner ? '/owner/bookings' : '/bookings');
   };
 
-  if (!user || !isOwner) {
+  if (!user) {
     return (
       <Button variant="ghost" size="icon" className="relative">
         <Bell className="w-5 h-5" />
@@ -156,10 +188,10 @@ export function NotificationBell() {
                 <DropdownMenuItem 
                   key={notif.id}
                   className={`px-3 py-3 cursor-pointer flex flex-col items-start gap-1 ${!notif.read ? 'bg-primary/5' : ''}`}
-                  onClick={() => navigate('/owner/bookings')}
+                  onClick={() => navigate(isOwner ? '/owner/bookings' : '/bookings')}
                 >
                   <span className="font-medium text-sm">
-                    🎉 New booking for {notif.listing_title}
+                    {isOwner ? `🎉 New booking for ${notif.listing_title}` : `📍 Booking at ${notif.listing_title}`}
                   </span>
                   <div className="flex items-center justify-between w-full text-xs text-muted-foreground">
                     <span>₹{notif.total_price}</span>
