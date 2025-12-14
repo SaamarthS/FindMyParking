@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -41,14 +41,35 @@ interface Vehicle {
 export default function Booking() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { user } = useAuth();
   const { toast } = useToast();
+
+  // Get date/time from URL params if coming from "Book Later" mode
+  const urlDate = searchParams.get('date');
+  const urlStart = searchParams.get('start');
+  const urlEnd = searchParams.get('end');
+
+  // Initialize times from URL params or defaults
+  const getInitialStartTime = () => {
+    if (urlDate && urlStart) {
+      return `${urlDate}T${urlStart}`;
+    }
+    return format(new Date(), "yyyy-MM-dd'T'HH:mm");
+  };
+
+  const getInitialEndTime = () => {
+    if (urlDate && urlEnd) {
+      return `${urlDate}T${urlEnd}`;
+    }
+    return format(new Date(Date.now() + 2 * 60 * 60 * 1000), "yyyy-MM-dd'T'HH:mm");
+  };
 
   const [listing, setListing] = useState<Listing | null>(null);
   const [vehicles, setVehicles] = useState<Vehicle[]>([]);
   const [selectedVehicle, setSelectedVehicle] = useState<string>('');
-  const [startTime, setStartTime] = useState(format(new Date(), "yyyy-MM-dd'T'HH:mm"));
-  const [endTime, setEndTime] = useState(format(new Date(Date.now() + 2 * 60 * 60 * 1000), "yyyy-MM-dd'T'HH:mm"));
+  const [startTime, setStartTime] = useState(getInitialStartTime);
+  const [endTime, setEndTime] = useState(getInitialEndTime);
   const [loading, setLoading] = useState(true);
   const [booking, setBooking] = useState(false);
 
