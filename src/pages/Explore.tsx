@@ -7,6 +7,9 @@ import { Badge } from '@/components/ui/badge';
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { Slider } from '@/components/ui/slider';
 import { Label } from '@/components/ui/label';
+import { Input } from '@/components/ui/input';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { 
   MapPin, 
   Car, 
@@ -16,12 +19,16 @@ import {
   List,
   Shield,
   Clock,
-  Navigation
+  Navigation,
+  CalendarIcon,
+  Zap
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { LeafletMap } from '@/components/map/LeafletMap';
 import { LocationSearchInput } from '@/components/map/LocationSearchInput';
 import { useUserLocation } from '@/hooks/useUserLocation';
+import { format, parseISO, isWithinInterval, isSameDay, getDay } from 'date-fns';
+import { cn } from '@/lib/utils';
 
 interface Listing {
   id: string;
@@ -39,13 +46,29 @@ interface Listing {
   is_24_hours: boolean;
   opening_time: string;
   closing_time: string;
+  availability_type: string;
+  available_days: number[];
+  available_dates: string[];
+}
+
+interface Booking {
+  id: string;
+  listing_id: string;
+  start_time: string;
+  end_time: string;
+  status: string;
 }
 
 export default function Explore() {
   const [searchQuery, setSearchQuery] = useState('');
   const [listings, setListings] = useState<Listing[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
+  const [bookingMode, setBookingMode] = useState<'now' | 'later'>('now');
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+  const [selectedStartTime, setSelectedStartTime] = useState('');
+  const [selectedEndTime, setSelectedEndTime] = useState('');
   const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [searchLocation, setSearchLocation] = useState<{ lat: number; lng: number } | null>(null);
   const [filters, setFilters] = useState({
@@ -77,7 +100,8 @@ export default function Explore() {
 
   useEffect(() => {
     fetchListings();
-  }, [filters]);
+    fetchBookings();
+  }, [filters, bookingMode, selectedDate, selectedStartTime, selectedEndTime]);
 
   // Subscribe to real-time updates for listings
   useEffect(() => {
@@ -136,18 +160,93 @@ export default function Explore() {
     setLoading(false);
   };
 
+  const fetchBookings = async () => {
+    // Fetch active bookings for "Book Later" mode availability check
+    const { data } = await supabase
+      .from('bookings')
+      .select('id, listing_id, start_time, end_time, status')
+      .in('status', ['pending', 'confirmed', 'active']);
+    
+    if (data) {
+      setBookings(data as Booking[]);
+    }
+  };
+
+  // Check if a listing is available at the selected time slot
+  const isListingAvailableAtTime = (listing: Listing): boolean => {
+    if (bookingMode === 'now') {
+      return listing.available_slots > 0;
+    }
+
+    // For "Book Later" mode
+    if (!selectedDate || !selectedStartTime || !selectedEndTime) {
+      return true; // Show all if time not selected yet
+    }
+
+    const selectedDayOfWeek = getDay(selectedDate);
+    const dateStr = format(selectedDate, 'yyyy-MM-dd');
+
+    // Check availability type
+    if (listing.availability_type === 'weekdays') {
+      if (selectedDayOfWeek === 0 || selectedDayOfWeek === 6) return false;
+    } else if (listing.availability_type === 'weekends') {
+      if (selectedDayOfWeek !== 0 && selectedDayOfWeek !== 6) return false;
+    } else if (listing.availability_type === 'custom') {
+      const availableDays = listing.available_days || [];
+      const availableDates = listing.available_dates || [];
+      
+      const isDayAvailable = availableDays.includes(selectedDayOfWeek);
+      const isDateAvailable = availableDates.some(d => d === dateStr);
+      
+      if (!isDayAvailable && !isDateAvailable) return false;
+    }
+
+    // Check opening hours (if not 24 hours)
+    if (!listing.is_24_hours && listing.opening_time && listing.closing_time) {
+      const opening = listing.opening_time.slice(0, 5);
+      const closing = listing.closing_time.slice(0, 5);
+      
+      if (selectedStartTime < opening || selectedEndTime > closing) {
+        return false;
+      }
+    }
+
+    // Check existing bookings for conflicts
+    const requestedStart = new Date(`${dateStr}T${selectedStartTime}:00`);
+    const requestedEnd = new Date(`${dateStr}T${selectedEndTime}:00`);
+
+    const conflictingBookings = bookings.filter(booking => {
+      if (booking.listing_id !== listing.id) return false;
+      
+      const bookingStart = parseISO(booking.start_time);
+      const bookingEnd = parseISO(booking.end_time);
+
+      // Check if the requested time overlaps with existing booking
+      return (
+        (requestedStart >= bookingStart && requestedStart < bookingEnd) ||
+        (requestedEnd > bookingStart && requestedEnd <= bookingEnd) ||
+        (requestedStart <= bookingStart && requestedEnd >= bookingEnd)
+      );
+    });
+
+    // Available if total_slots minus conflicting bookings is greater than 0
+    return (listing.total_slots - conflictingBookings.length) > 0;
+  };
+
   // Get reference location: searched location takes priority, then user location
   const referenceLocation = searchLocation || userLocation;
 
-  // Sort listings by distance from reference location (searched destination or user location)
+  // Filter listings based on availability at selected time, then sort by distance
+  const availableListings = listings.filter(isListingAvailableAtTime);
+
   const filteredListings = referenceLocation
-    ? [...listings]
+    ? [...availableListings]
         .map(listing => ({
           ...listing,
           distance: calculateDistance(referenceLocation.lat, referenceLocation.lng, listing.latitude, listing.longitude)
         }))
         .sort((a, b) => a.distance - b.distance)
-    : listings.map(listing => ({ ...listing, distance: null as number | null }));
+    : availableListings.map(listing => ({ ...listing, distance: null as number | null }));
 
   const handlePlaceSelect = (result: { lat: number; lng: number; address: string; city?: string }) => {
     setSearchLocation({ lat: result.lat, lng: result.lng });
@@ -165,6 +264,90 @@ export default function Explore() {
   return (
     <AppLayout>
       <div className="space-y-4 pt-4">
+        {/* Booking Mode Toggle */}
+        <div className="flex gap-2">
+          <Button
+            variant={bookingMode === 'now' ? 'default' : 'outline'}
+            onClick={() => {
+              setBookingMode('now');
+              setSelectedDate(undefined);
+              setSelectedStartTime('');
+              setSelectedEndTime('');
+            }}
+            className="flex-1"
+          >
+            <Zap className="w-4 h-4 mr-2" />
+            Book Now
+          </Button>
+          <Button
+            variant={bookingMode === 'later' ? 'default' : 'outline'}
+            onClick={() => setBookingMode('later')}
+            className="flex-1"
+          >
+            <CalendarIcon className="w-4 h-4 mr-2" />
+            Book Later
+          </Button>
+        </div>
+
+        {/* Date & Time Selection for Book Later */}
+        {bookingMode === 'later' && (
+          <Card className="p-4">
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row gap-4">
+                <div className="flex-1">
+                  <Label className="mb-2 block">Select Date</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal",
+                          !selectedDate && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarIcon className="mr-2 h-4 w-4" />
+                        {selectedDate ? format(selectedDate, "PPP") : "Pick a date"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="single"
+                        selected={selectedDate}
+                        onSelect={setSelectedDate}
+                        disabled={(date) => date < new Date(new Date().setHours(0, 0, 0, 0))}
+                        initialFocus
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </div>
+                <div className="flex-1">
+                  <Label className="mb-2 block">Start Time</Label>
+                  <Input
+                    type="time"
+                    value={selectedStartTime}
+                    onChange={(e) => setSelectedStartTime(e.target.value)}
+                    className="h-10"
+                  />
+                </div>
+                <div className="flex-1">
+                  <Label className="mb-2 block">End Time</Label>
+                  <Input
+                    type="time"
+                    value={selectedEndTime}
+                    onChange={(e) => setSelectedEndTime(e.target.value)}
+                    className="h-10"
+                  />
+                </div>
+              </div>
+              {selectedDate && selectedStartTime && selectedEndTime && (
+                <p className="text-sm text-muted-foreground">
+                  Showing parking available on {format(selectedDate, "EEE, MMM d")} from {selectedStartTime} to {selectedEndTime}
+                </p>
+              )}
+            </div>
+          </Card>
+        )}
+
         {/* Search & Filters */}
         <div className="flex gap-2">
           <LocationSearchInput 
