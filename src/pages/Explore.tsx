@@ -292,9 +292,9 @@ export default function Explore() {
 
   return (
     <AppLayout>
-      <div className="space-y-4 pt-4">
+      <div className="space-y-4 pt-4 page-transition">
         {/* Booking Mode Toggle */}
-        <div className="flex gap-2">
+        <div className="flex gap-2 animate-fade-up opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards' }}>
           <Button
             variant={bookingMode === 'now' ? 'default' : 'outline'}
             onClick={() => {
@@ -303,7 +303,7 @@ export default function Explore() {
               setSelectedStartTime('');
               setSelectedEndTime('');
             }}
-            className="flex-1"
+            className="flex-1 transition-all duration-300 hover:scale-[1.02]"
           >
             <Zap className="w-4 h-4 mr-2" />
             Book Now
@@ -311,7 +311,7 @@ export default function Explore() {
           <Button
             variant={bookingMode === 'later' ? 'default' : 'outline'}
             onClick={() => setBookingMode('later')}
-            className="flex-1"
+            className="flex-1 transition-all duration-300 hover:scale-[1.02]"
           >
             <CalendarIcon className="w-4 h-4 mr-2" />
             Book Later
@@ -320,7 +320,7 @@ export default function Explore() {
 
         {/* Date & Time Selection for Book Later */}
         {bookingMode === 'later' && (
-          <Card className="p-4">
+          <Card className="p-4 animate-scale-in">
             <div className="space-y-4">
               <div className="flex flex-col sm:flex-row gap-4">
                 <div className="flex-1">

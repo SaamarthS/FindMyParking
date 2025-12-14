@@ -89,12 +89,12 @@ export default function OwnerListings() {
 
   return (
     <AppLayout>
-      <div className="py-4 space-y-4">
+      <div className="py-4 space-y-4 page-transition">
         {/* Header */}
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between animate-fade-up opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards' }}>
           <h1 className="text-2xl font-display font-bold">My Listings</h1>
           <Link to="/owner/add-listing">
-            <Button size="sm" className="gap-2">
+            <Button size="sm" className="gap-2 btn-glow">
               <Plus className="w-4 h-4" />
               Add New
             </Button>
@@ -103,13 +103,13 @@ export default function OwnerListings() {
 
         {/* Stats Summary */}
         <div className="grid grid-cols-3 gap-3">
-          <Card>
+          <Card className="card-hover animate-fade-up opacity-0" style={{ animationDelay: '0.2s', animationFillMode: 'forwards' }}>
             <CardContent className="p-4 text-center">
               <p className="text-2xl font-bold text-primary">{listings.length}</p>
               <p className="text-xs text-muted-foreground">Total Listings</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="card-hover animate-fade-up opacity-0" style={{ animationDelay: '0.25s', animationFillMode: 'forwards' }}>
             <CardContent className="p-4 text-center">
               <p className="text-2xl font-bold text-success">
                 {listings.filter(l => l.is_active).length}
@@ -117,7 +117,7 @@ export default function OwnerListings() {
               <p className="text-xs text-muted-foreground">Active</p>
             </CardContent>
           </Card>
-          <Card>
+          <Card className="card-hover animate-fade-up opacity-0" style={{ animationDelay: '0.3s', animationFillMode: 'forwards' }}>
             <CardContent className="p-4 text-center">
               <p className="text-2xl font-bold">
                 {listings.reduce((acc, l) => acc + l.total_slots, 0)}
@@ -147,12 +147,12 @@ export default function OwnerListings() {
           </div>
         ) : (
           <div className="space-y-3">
-            {listings.map((listing) => (
-              <Card key={listing.id} className="overflow-hidden">
+            {listings.map((listing, index) => (
+              <Card key={listing.id} className="overflow-hidden card-hover animate-fade-up opacity-0" style={{ animationDelay: `${0.35 + index * 0.1}s`, animationFillMode: 'forwards' }}>
                 <CardContent className="p-0 flex">
                   <div className="w-24 h-24 bg-muted flex-shrink-0 overflow-hidden">
                     {listing.photos?.[0] ? (
-                      <img src={listing.photos[0]} alt="" className="w-full h-full object-cover" />
+                      <img src={listing.photos[0]} alt="" className="w-full h-full object-cover transition-transform duration-500 hover:scale-110" />
                     ) : (
                       <div className="w-full h-full flex items-center justify-center">
                         <Car className="w-8 h-8 text-muted-foreground" />

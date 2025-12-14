@@ -71,13 +71,14 @@ export default function Settings() {
 
   return (
     <AppLayout>
-      <div className="py-4 space-y-4">
+      <div className="py-4 space-y-4 page-transition">
         {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
+        <div className="flex items-center gap-3 mb-6 animate-fade-up opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards' }}>
           <Button 
             variant="ghost" 
             size="icon"
             onClick={() => navigate('/profile')}
+            className="transition-transform duration-200 hover:scale-110"
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
@@ -85,7 +86,7 @@ export default function Settings() {
         </div>
 
         {/* Appearance */}
-        <Card>
+        <Card className="animate-fade-up opacity-0" style={{ animationDelay: '0.2s', animationFillMode: 'forwards' }}>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               {theme === 'dark' ? <Moon className="w-5 h-5" /> : <Sun className="w-5 h-5" />}
@@ -111,7 +112,7 @@ export default function Settings() {
         </Card>
 
         {/* Notifications */}
-        <Card>
+        <Card className="animate-fade-up opacity-0" style={{ animationDelay: '0.3s', animationFillMode: 'forwards' }}>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <Bell className="w-5 h-5" />
@@ -194,7 +195,7 @@ export default function Settings() {
         </Card>
 
         {/* Danger Zone */}
-        <Card className="border-destructive/50">
+        <Card className="border-destructive/50 animate-fade-up opacity-0" style={{ animationDelay: '0.4s', animationFillMode: 'forwards' }}>
           <CardHeader>
             <CardTitle className="text-lg text-destructive flex items-center gap-2">
               <Trash2 className="w-5 h-5" />

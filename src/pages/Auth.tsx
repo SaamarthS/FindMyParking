@@ -137,28 +137,35 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen gradient-hero flex items-center justify-center p-4">
-      <div className="w-full max-w-md space-y-8 animate-slide-up">
+    <div className="min-h-screen gradient-hero flex items-center justify-center p-4 overflow-hidden">
+      {/* Floating background elements */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        <div className="absolute top-20 left-10 w-32 h-32 bg-primary/5 rounded-full blur-3xl animate-float" />
+        <div className="absolute bottom-20 right-10 w-40 h-40 bg-accent/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '1s' }} />
+        <div className="absolute top-1/2 left-1/3 w-24 h-24 bg-primary/5 rounded-full blur-2xl animate-float" style={{ animationDelay: '2s' }} />
+      </div>
+
+      <div className="w-full max-w-md space-y-8 relative z-10">
         {/* Logo & Branding */}
-        <div className="text-center space-y-4">
-          <img src={logo} alt="FindMyParking" className="h-24 w-auto mx-auto" />
+        <div className="text-center space-y-4 animate-fade-up opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards' }}>
+          <img src={logo} alt="FindMyParking" className="h-24 w-auto mx-auto animate-float" />
           <p className="text-muted-foreground">Find & book parking spots instantly</p>
         </div>
 
         {/* Features */}
-        <div className="flex justify-center gap-6 text-sm text-muted-foreground">
-          <div className="flex items-center gap-2">
+        <div className="flex justify-center gap-6 text-sm text-muted-foreground animate-fade-up opacity-0" style={{ animationDelay: '0.2s', animationFillMode: 'forwards' }}>
+          <div className="flex items-center gap-2 transition-transform duration-300 hover:scale-105">
             <MapPin className="w-4 h-4 text-primary" />
             <span>Live Maps</span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 transition-transform duration-300 hover:scale-105">
             <Shield className="w-4 h-4 text-primary" />
             <span>Secure</span>
           </div>
         </div>
 
         {/* Auth Card */}
-        <Card className="glass-card">
+        <Card className="glass-card animate-scale-in opacity-0" style={{ animationDelay: '0.3s', animationFillMode: 'forwards' }}>
           <CardHeader className="text-center">
             <CardTitle className="text-xl">Get Started</CardTitle>
             <CardDescription>Sign in or create an account</CardDescription>

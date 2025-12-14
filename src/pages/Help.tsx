@@ -94,13 +94,14 @@ export default function Help() {
 
   return (
     <AppLayout>
-      <div className="py-4 space-y-6">
+      <div className="py-4 space-y-6 page-transition">
         {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
+        <div className="flex items-center gap-3 mb-6 animate-fade-up opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards' }}>
           <Button 
             variant="ghost" 
             size="icon"
             onClick={() => navigate('/profile')}
+            className="transition-transform duration-200 hover:scale-110"
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
@@ -108,7 +109,7 @@ export default function Help() {
         </div>
 
         {/* Quick Contact */}
-        <Card className="bg-gradient-to-r from-primary/10 to-secondary/10 border-primary/20">
+        <Card className="bg-gradient-to-r from-primary/10 to-secondary/10 border-primary/20 card-hover animate-fade-up opacity-0" style={{ animationDelay: '0.2s', animationFillMode: 'forwards' }}>
           <CardContent className="p-4">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center">
@@ -129,10 +130,10 @@ export default function Help() {
         </Card>
 
         {/* FAQs */}
-        <Card>
+        <Card className="animate-fade-up opacity-0" style={{ animationDelay: '0.3s', animationFillMode: 'forwards' }}>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <HelpCircle className="w-5 h-5" />
+              <HelpCircle className="w-5 h-5 text-primary" />
               Frequently Asked Questions
             </CardTitle>
             <CardDescription>Find answers to common questions</CardDescription>
@@ -140,8 +141,8 @@ export default function Help() {
           <CardContent>
             <Accordion type="single" collapsible className="w-full">
               {faqs.map((faq, index) => (
-                <AccordionItem key={index} value={`item-${index}`}>
-                  <AccordionTrigger className="text-left">
+                <AccordionItem key={index} value={`item-${index}`} className="transition-colors hover:bg-muted/30">
+                  <AccordionTrigger className="text-left hover:text-primary transition-colors">
                     {faq.question}
                   </AccordionTrigger>
                   <AccordionContent className="text-muted-foreground">
@@ -154,10 +155,10 @@ export default function Help() {
         </Card>
 
         {/* Contact Form */}
-        <Card>
+        <Card className="animate-fade-up opacity-0" style={{ animationDelay: '0.4s', animationFillMode: 'forwards' }}>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
-              <MessageCircle className="w-5 h-5" />
+              <MessageCircle className="w-5 h-5 text-primary" />
               Send us a Message
             </CardTitle>
             <CardDescription>We typically respond within 24 hours</CardDescription>

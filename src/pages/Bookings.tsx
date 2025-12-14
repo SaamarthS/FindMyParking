@@ -82,13 +82,13 @@ export default function Bookings() {
     }
   };
 
-  const BookingCard = ({ booking }: { booking: Booking }) => (
+  const BookingCard = ({ booking, index }: { booking: Booking; index: number }) => (
     <Link to={`/booking-confirmation/${booking.id}`}>
-      <Card className="overflow-hidden hover:shadow-md transition-all">
+      <Card className="overflow-hidden card-hover animate-fade-up opacity-0" style={{ animationDelay: `${0.1 + index * 0.1}s`, animationFillMode: 'forwards' }}>
         <CardContent className="p-0 flex">
           <div className="w-24 h-24 bg-muted flex-shrink-0 overflow-hidden">
             {booking.listing?.photos?.[0] ? (
-              <img src={booking.listing.photos[0]} alt="" className="w-full h-full object-cover" />
+              <img src={booking.listing.photos[0]} alt="" className="w-full h-full object-cover transition-transform duration-500 hover:scale-110" />
             ) : (
               <div className="w-full h-full flex items-center justify-center">
                 <Car className="w-8 h-8 text-muted-foreground" />
@@ -123,8 +123,8 @@ export default function Bookings() {
 
   return (
     <AppLayout>
-      <div className="py-4 space-y-4">
-        <h1 className="text-2xl font-display font-bold">My Bookings</h1>
+      <div className="py-4 space-y-4 page-transition">
+        <h1 className="text-2xl font-display font-bold animate-fade-up opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards' }}>My Bookings</h1>
 
         {loading ? (
           <div className="space-y-3">
@@ -159,30 +159,30 @@ export default function Bookings() {
 
             <TabsContent value="upcoming" className="space-y-3 mt-4">
               {upcomingBookings.length === 0 ? (
-                <p className="text-center text-muted-foreground py-8">No upcoming bookings</p>
+                <p className="text-center text-muted-foreground py-8 animate-fade-in">No upcoming bookings</p>
               ) : (
-                upcomingBookings.map((booking) => (
-                  <BookingCard key={booking.id} booking={booking} />
+                upcomingBookings.map((booking, index) => (
+                  <BookingCard key={booking.id} booking={booking} index={index} />
                 ))
               )}
             </TabsContent>
 
             <TabsContent value="active" className="space-y-3 mt-4">
               {activeBookings.length === 0 ? (
-                <p className="text-center text-muted-foreground py-8">No active bookings</p>
+                <p className="text-center text-muted-foreground py-8 animate-fade-in">No active bookings</p>
               ) : (
-                activeBookings.map((booking) => (
-                  <BookingCard key={booking.id} booking={booking} />
+                activeBookings.map((booking, index) => (
+                  <BookingCard key={booking.id} booking={booking} index={index} />
                 ))
               )}
             </TabsContent>
 
             <TabsContent value="past" className="space-y-3 mt-4">
               {pastBookings.length === 0 ? (
-                <p className="text-center text-muted-foreground py-8">No past bookings</p>
+                <p className="text-center text-muted-foreground py-8 animate-fade-in">No past bookings</p>
               ) : (
-                pastBookings.map((booking) => (
-                  <BookingCard key={booking.id} booking={booking} />
+                pastBookings.map((booking, index) => (
+                  <BookingCard key={booking.id} booking={booking} index={index} />
                 ))
               )}
             </TabsContent>
