@@ -518,8 +518,14 @@ export default function Explore() {
               filteredListings.map((listing) => {
                 const surge = calculateSurge(listing.available_slots, listing.total_slots);
                 const distance = listing.distance;
+                
+                // Build link URL based on booking mode
+                const linkUrl = bookingMode === 'later' && selectedDate && selectedStartTime && selectedEndTime
+                  ? `/booking/${listing.id}?date=${format(selectedDate, 'yyyy-MM-dd')}&start=${selectedStartTime}&end=${selectedEndTime}`
+                  : `/listing/${listing.id}`;
+                
                 return (
-                  <Link key={listing.id} to={`/listing/${listing.id}`}>
+                  <Link key={listing.id} to={linkUrl}>
                     <Card className="overflow-hidden hover:shadow-md transition-all hover:-translate-y-0.5">
                       <CardContent className="p-0 flex">
                         <div className="w-28 h-28 bg-muted flex-shrink-0 overflow-hidden">
