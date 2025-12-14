@@ -174,8 +174,41 @@ export default function Explore() {
 
   // Check if a listing is available at the selected time slot
   const isListingAvailableAtTime = (listing: Listing): boolean => {
+    const now = new Date();
+    const currentDayOfWeek = getDay(now);
+    const currentTime = format(now, 'HH:mm');
+    const todayStr = format(now, 'yyyy-MM-dd');
+
     if (bookingMode === 'now') {
-      return listing.available_slots > 0;
+      // Check if slots are available
+      if (listing.available_slots <= 0) return false;
+
+      // Check availability type for today
+      if (listing.availability_type === 'weekdays') {
+        if (currentDayOfWeek === 0 || currentDayOfWeek === 6) return false;
+      } else if (listing.availability_type === 'weekends') {
+        if (currentDayOfWeek !== 0 && currentDayOfWeek !== 6) return false;
+      } else if (listing.availability_type === 'custom') {
+        const availableDays = listing.available_days || [];
+        const availableDates = listing.available_dates || [];
+        
+        const isDayAvailable = availableDays.includes(currentDayOfWeek);
+        const isDateAvailable = availableDates.some(d => d === todayStr);
+        
+        if (!isDayAvailable && !isDateAvailable) return false;
+      }
+
+      // Check if currently within operating hours
+      if (!listing.is_24_hours && listing.opening_time && listing.closing_time) {
+        const opening = listing.opening_time.slice(0, 5);
+        const closing = listing.closing_time.slice(0, 5);
+        
+        if (currentTime < opening || currentTime >= closing) {
+          return false;
+        }
+      }
+
+      return true;
     }
 
     // For "Book Later" mode
