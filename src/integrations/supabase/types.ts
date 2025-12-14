@@ -84,6 +84,9 @@ export type Database = {
         Row: {
           address: string
           amenities: string[] | null
+          availability_type: string
+          available_dates: string[] | null
+          available_days: number[] | null
           available_slots: number
           base_price_per_hour: number
           city: string
@@ -108,6 +111,9 @@ export type Database = {
         Insert: {
           address: string
           amenities?: string[] | null
+          availability_type?: string
+          available_dates?: string[] | null
+          available_days?: number[] | null
           available_slots?: number
           base_price_per_hour: number
           city: string
@@ -132,6 +138,9 @@ export type Database = {
         Update: {
           address?: string
           amenities?: string[] | null
+          availability_type?: string
+          available_dates?: string[] | null
+          available_days?: number[] | null
           available_slots?: number
           base_price_per_hour?: number
           city?: string

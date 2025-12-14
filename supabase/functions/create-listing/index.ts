@@ -22,6 +22,9 @@ interface ListingInput {
   closingTime?: string;
   amenities?: string[];
   rules?: string;
+  availabilityType: "all_days" | "weekdays_only" | "weekends_only" | "custom_days" | "specific_dates";
+  availableDays?: number[];
+  availableDates?: string[];
 }
 
 const VALID_AMENITIES = ['CCTV', 'Covered', 'Security Guard', 'EV Charging', 'Washroom', 'Well Lit'];
@@ -115,6 +118,37 @@ function validateListing(data: unknown): { valid: true; data: ListingInput } | {
     }
   }
 
+  // Availability type validation
+  const validAvailabilityTypes = ['all_days', 'weekdays_only', 'weekends_only', 'custom_days', 'specific_dates'];
+  if (!validAvailabilityTypes.includes(input.availabilityType as string)) {
+    return { valid: false, error: 'Invalid availability type' };
+  }
+
+  // Available days validation (for custom_days)
+  if (input.availableDays !== undefined && input.availableDays !== null) {
+    if (!Array.isArray(input.availableDays)) {
+      return { valid: false, error: 'Available days must be an array' };
+    }
+    for (const day of input.availableDays) {
+      if (typeof day !== 'number' || day < 0 || day > 6) {
+        return { valid: false, error: 'Available days must be numbers between 0 (Sunday) and 6 (Saturday)' };
+      }
+    }
+  }
+
+  // Available dates validation (for specific_dates)
+  if (input.availableDates !== undefined && input.availableDates !== null) {
+    if (!Array.isArray(input.availableDates)) {
+      return { valid: false, error: 'Available dates must be an array' };
+    }
+    const dateRegex = /^\d{4}-\d{2}-\d{2}$/;
+    for (const dateStr of input.availableDates) {
+      if (typeof dateStr !== 'string' || !dateRegex.test(dateStr)) {
+        return { valid: false, error: 'Available dates must be in YYYY-MM-DD format' };
+      }
+    }
+  }
+
   return {
     valid: true,
     data: {
@@ -132,6 +166,9 @@ function validateListing(data: unknown): { valid: true; data: ListingInput } | {
       closingTime: input.closingTime as string | undefined,
       amenities: input.amenities as string[] | undefined,
       rules: input.rules ? String(input.rules).trim() : undefined,
+      availabilityType: input.availabilityType as "all_days" | "weekdays_only" | "weekends_only" | "custom_days" | "specific_dates",
+      availableDays: input.availableDays as number[] | undefined,
+      availableDates: input.availableDates as string[] | undefined,
     }
   };
 }
@@ -218,6 +255,9 @@ serve(async (req) => {
         closing_time: data.closingTime || "22:00",
         amenities: data.amenities || [],
         rules: data.rules || null,
+        availability_type: data.availabilityType,
+        available_days: data.availableDays || [0, 1, 2, 3, 4, 5, 6],
+        available_dates: data.availableDates && data.availableDates.length > 0 ? data.availableDates : null,
       })
       .select()
       .single();

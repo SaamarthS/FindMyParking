@@ -8,6 +8,10 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { cn } from '@/lib/utils';
+import { format } from 'date-fns';
 import { 
   ArrowLeft, 
   MapPin,
@@ -15,11 +19,24 @@ import {
   Bike,
   Clock,
   IndianRupee,
+  CalendarDays,
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { LeafletLocationPicker } from '@/components/map/LeafletLocationPicker';
 import { LocationSearchInput } from '@/components/map/LocationSearchInput';
+
+type AvailabilityType = 'all_days' | 'weekdays_only' | 'weekends_only' | 'custom_days' | 'specific_dates';
+
+const DAYS_OF_WEEK = [
+  { value: 0, label: 'Sun' },
+  { value: 1, label: 'Mon' },
+  { value: 2, label: 'Tue' },
+  { value: 3, label: 'Wed' },
+  { value: 4, label: 'Thu' },
+  { value: 5, label: 'Fri' },
+  { value: 6, label: 'Sat' },
+];
 
 export default function AddListing() {
   const { user, isOwner } = useAuth();
@@ -42,6 +59,9 @@ export default function AddListing() {
     closingTime: '22:00',
     amenities: [] as string[],
     rules: '',
+    availabilityType: 'all_days' as AvailabilityType,
+    availableDays: [0, 1, 2, 3, 4, 5, 6] as number[],
+    availableDates: [] as Date[],
   });
 
   const amenityOptions = ['CCTV', 'Covered', 'Security Guard', 'EV Charging', 'Washroom', 'Well Lit'];
@@ -106,6 +126,9 @@ export default function AddListing() {
           closingTime: formData.closingTime,
           amenities: formData.amenities.length > 0 ? formData.amenities : undefined,
           rules: formData.rules || undefined,
+          availabilityType: formData.availabilityType,
+          availableDays: formData.availableDays,
+          availableDates: formData.availableDates.map(d => format(d, 'yyyy-MM-dd')),
         },
       });
 
@@ -381,6 +404,132 @@ export default function AddListing() {
                       onChange={(e) => setFormData({ ...formData, closingTime: e.target.value })}
                     />
                   </div>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          {/* Availability Schedule */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <CalendarDays className="w-5 h-5 text-primary" />
+                Availability Schedule
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label>When is your parking available?</Label>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { value: 'all_days', label: 'All Days' },
+                    { value: 'weekdays_only', label: 'Weekdays Only' },
+                    { value: 'weekends_only', label: 'Weekends Only' },
+                    { value: 'custom_days', label: 'Custom Days' },
+                  ].map(({ value, label }) => (
+                    <Button
+                      key={value}
+                      type="button"
+                      variant={formData.availabilityType === value ? 'default' : 'outline'}
+                      onClick={() => {
+                        let newDays = formData.availableDays;
+                        if (value === 'all_days') newDays = [0, 1, 2, 3, 4, 5, 6];
+                        else if (value === 'weekdays_only') newDays = [1, 2, 3, 4, 5];
+                        else if (value === 'weekends_only') newDays = [0, 6];
+                        setFormData({ 
+                          ...formData, 
+                          availabilityType: value as AvailabilityType,
+                          availableDays: newDays,
+                          availableDates: value === 'specific_dates' ? formData.availableDates : []
+                        });
+                      }}
+                      className="text-sm"
+                    >
+                      {label}
+                    </Button>
+                  ))}
+                </div>
+                <Button
+                  type="button"
+                  variant={formData.availabilityType === 'specific_dates' ? 'default' : 'outline'}
+                  onClick={() => setFormData({ 
+                    ...formData, 
+                    availabilityType: 'specific_dates',
+                    availableDays: []
+                  })}
+                  className="w-full text-sm"
+                >
+                  Specific Dates Only
+                </Button>
+              </div>
+
+              {formData.availabilityType === 'custom_days' && (
+                <div className="space-y-2">
+                  <Label>Select available days</Label>
+                  <div className="flex flex-wrap gap-2">
+                    {DAYS_OF_WEEK.map(({ value, label }) => (
+                      <Button
+                        key={value}
+                        type="button"
+                        variant={formData.availableDays.includes(value) ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => {
+                          const newDays = formData.availableDays.includes(value)
+                            ? formData.availableDays.filter(d => d !== value)
+                            : [...formData.availableDays, value].sort();
+                          setFormData({ ...formData, availableDays: newDays });
+                        }}
+                      >
+                        {label}
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {formData.availabilityType === 'specific_dates' && (
+                <div className="space-y-2">
+                  <Label>Select available dates</Label>
+                  <Popover>
+                    <PopoverTrigger asChild>
+                      <Button
+                        variant="outline"
+                        className={cn(
+                          "w-full justify-start text-left font-normal",
+                          !formData.availableDates.length && "text-muted-foreground"
+                        )}
+                      >
+                        <CalendarDays className="mr-2 h-4 w-4" />
+                        {formData.availableDates.length > 0
+                          ? `${formData.availableDates.length} date(s) selected`
+                          : "Pick dates"}
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="w-auto p-0" align="start">
+                      <Calendar
+                        mode="multiple"
+                        selected={formData.availableDates}
+                        onSelect={(dates) => setFormData({ ...formData, availableDates: dates || [] })}
+                        disabled={(date) => date < new Date()}
+                        initialFocus
+                        className={cn("p-3 pointer-events-auto")}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  {formData.availableDates.length > 0 && (
+                    <div className="flex flex-wrap gap-1 mt-2">
+                      {formData.availableDates.slice(0, 5).map((date, i) => (
+                        <span key={i} className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
+                          {format(date, 'MMM d')}
+                        </span>
+                      ))}
+                      {formData.availableDates.length > 5 && (
+                        <span className="text-xs text-muted-foreground px-2 py-1">
+                          +{formData.availableDates.length - 5} more
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </CardContent>
