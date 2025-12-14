@@ -159,17 +159,17 @@ export default function Booking() {
 
   return (
     <AppLayout hideNav>
-      <div className="py-4 space-y-4">
+      <div className="py-4 space-y-4 page-transition">
         {/* Header */}
-        <div className="flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+        <div className="flex items-center gap-3 animate-fade-up opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards' }}>
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="transition-transform duration-200 hover:scale-110">
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <h1 className="text-xl font-display font-bold">Book Parking</h1>
         </div>
 
         {/* Listing Summary */}
-        <Card>
+        <Card className="card-hover animate-fade-up opacity-0" style={{ animationDelay: '0.2s', animationFillMode: 'forwards' }}>
           <CardContent className="p-4 flex gap-4">
             <div className="w-16 h-16 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
               <Car className="w-8 h-8 text-primary" />
@@ -189,7 +189,7 @@ export default function Booking() {
         </Card>
 
         {/* Booking Details */}
-        <Card>
+        <Card className="animate-fade-up opacity-0" style={{ animationDelay: '0.3s', animationFillMode: 'forwards' }}>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <Calendar className="w-5 h-5 text-primary" />
@@ -237,7 +237,7 @@ export default function Booking() {
 
         {/* Vehicle Selection */}
         {vehicles.length > 0 && (
-          <Card>
+          <Card className="animate-fade-up opacity-0" style={{ animationDelay: '0.4s', animationFillMode: 'forwards' }}>
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Car className="w-5 h-5 text-primary" />
@@ -262,7 +262,7 @@ export default function Booking() {
         )}
 
         {/* Price Summary */}
-        <Card>
+        <Card className="animate-fade-up opacity-0" style={{ animationDelay: '0.5s', animationFillMode: 'forwards' }}>
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <CreditCard className="w-5 h-5 text-primary" />
@@ -293,8 +293,8 @@ export default function Booking() {
         </Card>
 
         {/* Security Note */}
-        <div className="flex items-start gap-3 p-4 rounded-xl bg-primary/5 border border-primary/20">
-          <Shield className="w-5 h-5 text-primary mt-0.5" />
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-primary/5 border border-primary/20 animate-fade-up opacity-0" style={{ animationDelay: '0.6s', animationFillMode: 'forwards' }}>
+          <Shield className="w-5 h-5 text-primary mt-0.5 animate-pulse-soft" />
           <div className="text-sm">
             <p className="font-medium">Secure Booking</p>
             <p className="text-muted-foreground">Your booking is protected. You'll receive a check-in code after confirmation.</p>
@@ -304,7 +304,8 @@ export default function Booking() {
         {/* Book Button */}
         <Button 
           size="lg" 
-          className="w-full shadow-glow" 
+          className="w-full btn-glow animate-fade-up opacity-0" 
+          style={{ animationDelay: '0.7s', animationFillMode: 'forwards' }}
           onClick={handleBooking}
           disabled={booking || !isValidDuration}
         >

@@ -58,12 +58,12 @@ export default function Profile() {
 
   return (
     <AppLayout>
-      <div className="py-4 space-y-4">
+      <div className="py-4 space-y-4 page-transition">
         {/* Profile Header */}
-        <Card className="glass-card">
+        <Card className="glass-card card-hover animate-fade-up opacity-0" style={{ animationDelay: '0.1s', animationFillMode: 'forwards' }}>
           <CardContent className="p-6">
             <div className="flex items-center gap-4">
-              <Avatar className="w-20 h-20 border-4 border-primary/20">
+              <Avatar className="w-20 h-20 border-4 border-primary/20 ring-4 ring-primary/10 transition-all duration-300 hover:ring-primary/30">
                 <AvatarImage src={profile?.avatar_url || ''} />
                 <AvatarFallback className="bg-primary/10 text-primary text-xl">
                   {profile?.full_name?.charAt(0) || user.email?.charAt(0)?.toUpperCase()}
@@ -95,7 +95,7 @@ export default function Profile() {
 
         {/* Owner Section */}
         {!isOwner && (
-          <Card className="bg-gradient-to-r from-primary/10 to-secondary/10 border-primary/20">
+          <Card className="bg-gradient-to-r from-primary/10 to-secondary/10 border-primary/20 card-hover animate-fade-up opacity-0" style={{ animationDelay: '0.2s', animationFillMode: 'forwards' }}>
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -111,22 +111,22 @@ export default function Profile() {
         )}
 
         {/* Menu Items */}
-        <Card>
+        <Card className="animate-fade-up opacity-0 overflow-hidden" style={{ animationDelay: '0.3s', animationFillMode: 'forwards' }}>
           <CardContent className="p-0">
             {menuItems.map((item, index) => (
               <Link key={item.path} to={item.path}>
-                <div className={`flex items-center justify-between p-4 hover:bg-muted/50 transition-colors ${index !== 0 ? 'border-t border-border' : ''}`}>
+                <div className={`flex items-center justify-between p-4 menu-item-hover ${index !== 0 ? 'border-t border-border' : ''}`}>
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center icon-pulse">
                       <item.icon className="w-5 h-5 text-primary" />
                     </div>
                     <span className="font-medium">{item.label}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     {item.badge && (
-                      <Badge variant="secondary" className="text-xs">{item.badge}</Badge>
+                      <Badge variant="secondary" className="text-xs animate-pulse-soft">{item.badge}</Badge>
                     )}
-                    <ChevronRight className="w-5 h-5 text-muted-foreground" />
+                    <ChevronRight className="w-5 h-5 text-muted-foreground transition-transform group-hover:translate-x-1" />
                   </div>
                 </div>
               </Link>
@@ -136,17 +136,17 @@ export default function Profile() {
 
         {/* Owner Menu */}
         {isOwner && (
-          <Card>
+          <Card className="animate-fade-up opacity-0 overflow-hidden" style={{ animationDelay: '0.4s', animationFillMode: 'forwards' }}>
             <CardHeader className="pb-2">
               <CardTitle className="text-sm text-muted-foreground">Owner</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               {ownerItems.map((item, index) => (
                 <Link key={item.path} to={item.path}>
-                  <div className={`flex items-center justify-between p-4 hover:bg-muted/50 transition-colors ${index !== 0 ? 'border-t border-border' : ''}`}>
+                  <div className={`flex items-center justify-between p-4 menu-item-hover ${index !== 0 ? 'border-t border-border' : ''}`}>
                     <div className="flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-lg bg-secondary/10 flex items-center justify-center">
-                        <item.icon className="w-5 h-5 text-secondary" />
+                      <div className="w-10 h-10 rounded-lg bg-secondary/10 flex items-center justify-center icon-pulse">
+                        <item.icon className="w-5 h-5 text-secondary-foreground" />
                       </div>
                       <span className="font-medium">{item.label}</span>
                     </div>
@@ -159,16 +159,16 @@ export default function Profile() {
         )}
 
         {/* Support Menu */}
-        <Card>
+        <Card className="animate-fade-up opacity-0 overflow-hidden" style={{ animationDelay: '0.5s', animationFillMode: 'forwards' }}>
           <CardHeader className="pb-2">
             <CardTitle className="text-sm text-muted-foreground">Support</CardTitle>
           </CardHeader>
           <CardContent className="p-0">
             {supportItems.map((item, index) => (
               <Link key={item.path} to={item.path}>
-                <div className={`flex items-center justify-between p-4 hover:bg-muted/50 transition-colors ${index !== 0 ? 'border-t border-border' : ''}`}>
+                <div className={`flex items-center justify-between p-4 menu-item-hover ${index !== 0 ? 'border-t border-border' : ''}`}>
                   <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center">
+                    <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center icon-pulse">
                       <item.icon className="w-5 h-5 text-muted-foreground" />
                     </div>
                     <span className="font-medium">{item.label}</span>
@@ -183,7 +183,8 @@ export default function Profile() {
         {/* Sign Out */}
         <Button 
           variant="outline" 
-          className="w-full text-destructive hover:text-destructive hover:bg-destructive/10"
+          className="w-full text-destructive hover:text-destructive hover:bg-destructive/10 animate-fade-up opacity-0 transition-all duration-300 hover:scale-[1.02]"
+          style={{ animationDelay: '0.6s', animationFillMode: 'forwards' }}
           onClick={handleSignOut}
         >
           <LogOut className="w-5 h-5 mr-2" />
