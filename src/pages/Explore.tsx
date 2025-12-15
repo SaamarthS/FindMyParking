@@ -172,6 +172,26 @@ export default function Explore() {
     }
   };
 
+  // Calculate currently available slots based on active bookings overlapping with a time range
+  const getAvailableSlotsAtTime = (listing: Listing, startTime: Date, endTime: Date): number => {
+    const activeBookingsAtTime = bookings.filter(booking => {
+      if (booking.listing_id !== listing.id) return false;
+      if (booking.status === 'cancelled' || booking.status === 'completed') return false;
+      
+      const bookingStart = parseISO(booking.start_time);
+      const bookingEnd = parseISO(booking.end_time);
+
+      // Check if the time range overlaps with this booking
+      return (
+        (startTime >= bookingStart && startTime < bookingEnd) ||
+        (endTime > bookingStart && endTime <= bookingEnd) ||
+        (startTime <= bookingStart && endTime >= bookingEnd)
+      );
+    });
+
+    return listing.total_slots - activeBookingsAtTime.length;
+  };
+
   // Check if a listing is available at the selected time slot
   const isListingAvailableAtTime = (listing: Listing): boolean => {
     const now = new Date();
@@ -180,8 +200,9 @@ export default function Explore() {
     const todayStr = format(now, 'yyyy-MM-dd');
 
     if (bookingMode === 'now') {
-      // Check if slots are available
-      if (listing.available_slots <= 0) return false;
+      // Calculate slots available RIGHT NOW based on active bookings
+      const availableNow = getAvailableSlotsAtTime(listing, now, new Date(now.getTime() + 60 * 60 * 1000));
+      if (availableNow <= 0) return false;
 
       // Check availability type for today
       if (listing.availability_type === 'weekdays_only') {
@@ -240,26 +261,12 @@ export default function Explore() {
       }
     }
 
-    // Check existing bookings for conflicts
+    // Check existing bookings for conflicts at the selected time
     const requestedStart = new Date(`${dateStr}T${selectedStartTime}:00`);
     const requestedEnd = new Date(`${dateStr}T${selectedEndTime}:00`);
 
-    const conflictingBookings = bookings.filter(booking => {
-      if (booking.listing_id !== listing.id) return false;
-      
-      const bookingStart = parseISO(booking.start_time);
-      const bookingEnd = parseISO(booking.end_time);
-
-      // Check if the requested time overlaps with existing booking
-      return (
-        (requestedStart >= bookingStart && requestedStart < bookingEnd) ||
-        (requestedEnd > bookingStart && requestedEnd <= bookingEnd) ||
-        (requestedStart <= bookingStart && requestedEnd >= bookingEnd)
-      );
-    });
-
-    // Available if total_slots minus conflicting bookings is greater than 0
-    return (listing.total_slots - conflictingBookings.length) > 0;
+    const availableAtSelectedTime = getAvailableSlotsAtTime(listing, requestedStart, requestedEnd);
+    return availableAtSelectedTime > 0;
   };
 
   // Get reference location: searched location takes priority, then user location

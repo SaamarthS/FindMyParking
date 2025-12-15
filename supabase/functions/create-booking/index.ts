@@ -116,11 +116,30 @@ serve(async (req) => {
       );
     }
 
-    // Check availability
-    if (listing.available_slots <= 0) {
-      console.error('No available slots');
+    // Check availability by counting overlapping bookings instead of using available_slots
+    const { data: overlappingBookings, error: bookingsError } = await supabaseClient
+      .from('bookings')
+      .select('id')
+      .eq('listing_id', body.listing_id)
+      .in('status', ['pending', 'confirmed', 'active'])
+      .lt('start_time', body.end_time)
+      .gt('end_time', body.start_time);
+
+    if (bookingsError) {
+      console.error('Error checking overlapping bookings:', bookingsError);
       return new Response(
-        JSON.stringify({ error: 'No available parking slots' }),
+        JSON.stringify({ error: 'Failed to check availability' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const currentlyOccupied = overlappingBookings?.length || 0;
+    const availableAtTime = listing.total_slots - currentlyOccupied;
+
+    if (availableAtTime <= 0) {
+      console.error('No available slots at requested time');
+      return new Response(
+        JSON.stringify({ error: 'No available parking slots at the requested time' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -202,8 +221,8 @@ serve(async (req) => {
       }
     }
 
-    // Calculate surge pricing server-side (same algorithm as frontend)
-    const occupancy = 1 - (listing.available_slots / listing.total_slots);
+    // Calculate surge pricing server-side based on real-time occupancy at requested time
+    const occupancy = currentlyOccupied / listing.total_slots;
     const surgeMultiplier = Math.min(1 + (occupancy * 0.5), 1.5);
     
     // Calculate prices server-side
@@ -260,23 +279,7 @@ serve(async (req) => {
       );
     }
 
-    // Decrement available slots using service role to bypass RLS
-    const adminClient = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    );
-
-    const { error: updateError } = await adminClient
-      .from('listings')
-      .update({ available_slots: listing.available_slots - 1 })
-      .eq('id', body.listing_id);
-
-    if (updateError) {
-      console.error('Failed to update available slots:', updateError);
-      // Booking was created but slot update failed - log but don't fail the request
-    } else {
-      console.log('Available slots decremented for listing:', body.listing_id);
-    }
+    // No longer decrementing available_slots - availability is calculated dynamically from bookings
 
     console.log('Booking created successfully:', booking.id);
 
