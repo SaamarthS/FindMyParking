@@ -61,7 +61,8 @@ export default function Booking() {
     if (urlDate && urlStart) {
       return `${urlDate}T${urlStart}`;
     }
-    return format(new Date(), "yyyy-MM-dd'T'HH:mm");
+    // Add 10 minutes buffer to give user time to complete the form
+    return format(new Date(Date.now() + 10 * 60 * 1000), "yyyy-MM-dd'T'HH:mm");
   };
 
   const getInitialEndTime = () => {

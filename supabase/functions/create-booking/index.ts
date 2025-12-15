@@ -206,8 +206,9 @@ serve(async (req) => {
       duration: durationHours
     });
 
-    // Validate start time is in the future
-    if (startDate <= new Date()) {
+    // Validate start time is in the future (with 2-minute tolerance for clock skew)
+    const minStartTime = new Date(Date.now() - 2 * 60 * 1000);
+    if (startDate < minStartTime) {
       console.error('Start time must be in the future');
       return new Response(
         JSON.stringify({ error: 'Start time must be in the future' }),
