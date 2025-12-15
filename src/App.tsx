@@ -21,6 +21,7 @@ import PaymentMethods from "./pages/PaymentMethods";
 import Vehicles from "./pages/Vehicles";
 import BecomeOwner from "./pages/BecomeOwner";
 import AddListing from "./pages/owner/AddListing";
+import EditListing from "./pages/owner/EditListing";
 import OwnerListings from "./pages/owner/Listings";
 import OwnerBookings from "./pages/owner/OwnerBookings";
 import OwnerEarnings from "./pages/owner/OwnerEarnings";
@@ -53,6 +54,7 @@ const App = () => (
             <Route path="/terms" element={<Terms />} />
             <Route path="/become-owner" element={<BecomeOwner />} />
             <Route path="/owner/add-listing" element={<AddListing />} />
+            <Route path="/owner/edit-listing/:id" element={<EditListing />} />
             <Route path="/owner/listings" element={<OwnerListings />} />
             <Route path="/owner/bookings" element={<OwnerBookings />} />
             <Route path="/owner/earnings" element={<OwnerEarnings />} />

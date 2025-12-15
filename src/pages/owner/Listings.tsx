@@ -185,9 +185,11 @@ export default function OwnerListings() {
                             <Eye className="w-4 h-4" />
                           </Button>
                         </Link>
-                        <Button variant="ghost" size="icon" className="h-8 w-8">
-                          <Settings className="w-4 h-4" />
-                        </Button>
+                        <Link to={`/owner/edit-listing/${listing.id}`}>
+                          <Button variant="ghost" size="icon" className="h-8 w-8">
+                            <Settings className="w-4 h-4" />
+                          </Button>
+                        </Link>
                         <AlertDialog>
                           <AlertDialogTrigger asChild>
                             <Button 
