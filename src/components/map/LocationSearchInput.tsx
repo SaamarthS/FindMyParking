@@ -218,11 +218,16 @@ export function LocationSearchInput({ onPlaceSelect, placeholder = "Search locat
           className="absolute top-full left-0 right-0 mt-2 z-[9999] bg-background border border-border rounded-xl shadow-xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-200"
           style={{ maxHeight: '320px', overflowY: 'auto' }}
         >
-          <div className="p-2 border-b border-border bg-muted/30">
-            <p className="text-xs text-muted-foreground flex items-center gap-1.5 px-2">
-              <Navigation className="w-3 h-3" />
-              {results.length} location{results.length !== 1 ? 's' : ''} found
-            </p>
+          <div className="p-2.5 border-b border-border bg-muted/30">
+            <div className="flex items-center justify-between px-1">
+              <p className="text-xs text-muted-foreground flex items-center gap-1.5">
+                <Search className="w-3 h-3" />
+                <span>Searching: "<span className="font-medium text-foreground">{inputValue}</span>"</span>
+              </p>
+              <span className="text-xs text-muted-foreground">
+                {results.length} result{results.length !== 1 ? 's' : ''}
+              </span>
+            </div>
           </div>
           <div className="py-1">
             {results.map((result, index) => (
