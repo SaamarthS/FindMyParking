@@ -185,9 +185,10 @@ export default function Booking() {
     try {
       // Call server-side edge function for secure booking creation
       // Prices are calculated server-side to prevent manipulation
-      // Convert local datetime-local value to ISO string to preserve timezone
-      const startISO = new Date(startTime).toISOString();
-      const endISO = new Date(endTime).toISOString();
+      const startLocal = new Date(startTime);
+      const endLocal = new Date(endTime);
+      const startISO = startLocal.toISOString();
+      const endISO = endLocal.toISOString();
 
       const { data, error } = await supabase.functions.invoke('create-booking', {
         body: {
@@ -195,6 +196,11 @@ export default function Booking() {
           vehicle_id: selectedVehicle || undefined,
           start_time: startISO,
           end_time: endISO,
+          // Send local time components for operating hours validation
+          local_start_hour: startLocal.getHours(),
+          local_start_minute: startLocal.getMinutes(),
+          local_end_hour: endLocal.getHours(),
+          local_end_minute: endLocal.getMinutes(),
         },
       });
 

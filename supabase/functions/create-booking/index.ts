@@ -11,6 +11,11 @@ interface BookingRequest {
   vehicle_id?: string;
   start_time: string;
   end_time: string;
+  // Local time components for operating hours validation (to handle timezone correctly)
+  local_start_hour?: number;
+  local_start_minute?: number;
+  local_end_hour?: number;
+  local_end_minute?: number;
 }
 
 serve(async (req) => {
@@ -165,11 +170,20 @@ serve(async (req) => {
     }
 
     // Validate operating hours (if not 24 hours)
+    // Use local time components from frontend to avoid timezone issues
     if (!listing.is_24_hours && listing.opening_time && listing.closing_time) {
-      const startHours = startDate.getHours();
-      const startMinutes = startDate.getMinutes();
-      const endHours = endDate.getHours();
-      const endMinutes = endDate.getMinutes();
+      // Use local times sent from frontend, fallback to UTC if not provided
+      const startHours = body.local_start_hour ?? startDate.getUTCHours();
+      const startMinutes = body.local_start_minute ?? startDate.getUTCMinutes();
+      const endHours = body.local_end_hour ?? endDate.getUTCHours();
+      const endMinutes = body.local_end_minute ?? endDate.getUTCMinutes();
+      
+      console.log('Operating hours validation:', {
+        localStart: `${startHours}:${startMinutes}`,
+        localEnd: `${endHours}:${endMinutes}`,
+        opening: listing.opening_time,
+        closing: listing.closing_time
+      });
       
       const [openHour, openMin] = listing.opening_time.split(':').map(Number);
       const [closeHour, closeMin] = listing.closing_time.split(':').map(Number);
