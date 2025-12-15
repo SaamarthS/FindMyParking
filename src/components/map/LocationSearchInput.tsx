@@ -215,7 +215,7 @@ export function LocationSearchInput({ onPlaceSelect, placeholder = "Search locat
       {/* Results dropdown */}
       {showDropdown && results.length > 0 && (
         <div 
-          className="absolute top-full left-0 right-0 mt-2 z-50 bg-background border border-border rounded-xl shadow-xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-200"
+          className="absolute top-full left-0 right-0 mt-2 z-[9999] bg-background border border-border rounded-xl shadow-xl overflow-hidden animate-in fade-in-0 zoom-in-95 duration-200"
           style={{ maxHeight: '320px', overflowY: 'auto' }}
         >
           <div className="p-2 border-b border-border bg-muted/30">
@@ -270,7 +270,7 @@ export function LocationSearchInput({ onPlaceSelect, placeholder = "Search locat
 
       {/* No results state */}
       {showDropdown && results.length === 0 && inputValue.length >= 3 && !isSearching && (
-        <div className="absolute top-full left-0 right-0 mt-2 z-50 bg-background border border-border rounded-xl shadow-xl p-6 text-center animate-in fade-in-0 zoom-in-95 duration-200">
+        <div className="absolute top-full left-0 right-0 mt-2 z-[9999] bg-background border border-border rounded-xl shadow-xl p-6 text-center animate-in fade-in-0 zoom-in-95 duration-200">
           <MapPin className="w-8 h-8 text-muted-foreground mx-auto mb-2" />
           <p className="text-sm font-medium">No locations found</p>
           <p className="text-xs text-muted-foreground mt-1">Try a different search term</p>
