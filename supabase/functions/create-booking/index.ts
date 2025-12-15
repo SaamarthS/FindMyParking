@@ -8,7 +8,7 @@ const corsHeaders = {
 
 interface BookingRequest {
   listing_id: string;
-  vehicle_id?: string;
+  vehicle_id: string; // Required - must provide a vehicle
   start_time: string;
   end_time: string;
   // Local time components for operating hours validation (to handle timezone correctly)
@@ -61,10 +61,10 @@ serve(async (req) => {
     console.log('Booking request received:', { ...body, user_id: user.id });
 
     // Validate required fields
-    if (!body.listing_id || !body.start_time || !body.end_time) {
+    if (!body.listing_id || !body.start_time || !body.end_time || !body.vehicle_id) {
       console.error('Missing required fields');
       return new Response(
-        JSON.stringify({ error: 'Missing required fields: listing_id, start_time, end_time' }),
+        JSON.stringify({ error: 'Missing required fields: listing_id, vehicle_id, start_time, end_time' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -95,7 +95,7 @@ serve(async (req) => {
     // Fetch listing data server-side to get accurate pricing and availability
     const { data: listing, error: listingError } = await supabaseClient
       .from('listings')
-      .select('id, base_price_per_hour, available_slots, total_slots, is_active, availability_type, available_days, available_dates, opening_time, closing_time, is_24_hours')
+      .select('id, base_price_per_hour, available_slots, total_slots, is_active, availability_type, available_days, available_dates, opening_time, closing_time, is_24_hours, vehicle_types_supported')
       .eq('id', body.listing_id)
       .maybeSingle();
 
@@ -105,6 +105,49 @@ serve(async (req) => {
         JSON.stringify({ error: 'Listing not found' }),
         { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
+    }
+
+    // Fetch vehicle data to validate type compatibility
+    const { data: vehicle, error: vehicleError } = await supabaseClient
+      .from('vehicles')
+      .select('id, vehicle_type, user_id')
+      .eq('id', body.vehicle_id)
+      .maybeSingle();
+
+    if (vehicleError || !vehicle) {
+      console.error('Vehicle not found:', vehicleError);
+      return new Response(
+        JSON.stringify({ error: 'Vehicle not found' }),
+        { status: 404, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Validate vehicle belongs to user
+    if (vehicle.user_id !== user.id) {
+      console.error('Vehicle does not belong to user');
+      return new Response(
+        JSON.stringify({ error: 'Invalid vehicle selection' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Validate vehicle type compatibility
+    const vehicleTypeSupported = listing.vehicle_types_supported;
+    if (vehicleTypeSupported !== 'both') {
+      if (vehicleTypeSupported === 'car' && vehicle.vehicle_type !== 'car') {
+        console.error('Vehicle type not supported: parking only accepts cars');
+        return new Response(
+          JSON.stringify({ error: 'This parking spot only accepts cars' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      if (vehicleTypeSupported === 'two_wheeler' && vehicle.vehicle_type !== 'two_wheeler') {
+        console.error('Vehicle type not supported: parking only accepts two wheelers');
+        return new Response(
+          JSON.stringify({ error: 'This parking spot only accepts two wheelers' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
     }
 
     // Check if listing is active

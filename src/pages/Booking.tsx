@@ -36,12 +36,13 @@ interface Listing {
   opening_time: string | null;
   closing_time: string | null;
   is_24_hours: boolean | null;
+  vehicle_types_supported: 'car' | 'two_wheeler' | 'both';
 }
 
 interface Vehicle {
   id: string;
   registration_number: string;
-  vehicle_type: string;
+  vehicle_type: 'car' | 'two_wheeler' | 'both';
 }
 
 export default function Booking() {
@@ -104,6 +105,19 @@ export default function Booking() {
     if (vehiclesRes.data) setVehicles(vehiclesRes.data as Vehicle[]);
     setLoading(false);
   };
+
+  // Filter vehicles based on listing's vehicle_types_supported
+  const compatibleVehicles = vehicles.filter((vehicle) => {
+    if (!listing) return false;
+    if (listing.vehicle_types_supported === 'both') return true;
+    if (listing.vehicle_types_supported === 'car') return vehicle.vehicle_type === 'car';
+    if (listing.vehicle_types_supported === 'two_wheeler') return vehicle.vehicle_type === 'two_wheeler';
+    return false;
+  });
+
+  const hasNoVehicles = vehicles.length === 0;
+  const hasNoCompatibleVehicles = vehicles.length > 0 && compatibleVehicles.length === 0;
+  const canSelectVehicle = compatibleVehicles.length > 0;
 
   const calculateSurge = () => {
     if (!listing) return 1;
@@ -335,30 +349,60 @@ export default function Booking() {
         </Card>
 
         {/* Vehicle Selection */}
-        {vehicles.length > 0 && (
-          <Card className="animate-fade-up opacity-0" style={{ animationDelay: '0.4s', animationFillMode: 'forwards' }}>
-            <CardHeader>
-              <CardTitle className="text-lg flex items-center gap-2">
-                <Car className="w-5 h-5 text-primary" />
-                Select Vehicle
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
+        <Card className="animate-fade-up opacity-0" style={{ animationDelay: '0.4s', animationFillMode: 'forwards' }}>
+          <CardHeader>
+            <CardTitle className="text-lg flex items-center gap-2">
+              <Car className="w-5 h-5 text-primary" />
+              Select Vehicle
+              <span className="text-xs font-normal text-destructive ml-1">*Required</span>
+            </CardTitle>
+            {listing && (
+              <p className="text-xs text-muted-foreground">
+                Accepts: {listing.vehicle_types_supported === 'both' ? 'Cars & Two Wheelers' : listing.vehicle_types_supported === 'car' ? 'Cars only' : 'Two Wheelers only'}
+              </p>
+            )}
+          </CardHeader>
+          <CardContent>
+            {hasNoVehicles && (
+              <div className="text-center py-4 space-y-2">
+                <p className="text-sm text-muted-foreground">You don't have any vehicles added.</p>
+                <Button variant="outline" size="sm" onClick={() => navigate('/vehicles')}>
+                  Add a Vehicle
+                </Button>
+              </div>
+            )}
+            {hasNoCompatibleVehicles && (
+              <div className="text-center py-4 space-y-2">
+                <p className="text-sm text-destructive">
+                  None of your vehicles are compatible with this parking spot.
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  This spot only accepts {listing?.vehicle_types_supported === 'car' ? 'cars' : 'two wheelers'}.
+                </p>
+                <Button variant="outline" size="sm" onClick={() => navigate('/vehicles')}>
+                  Add Compatible Vehicle
+                </Button>
+              </div>
+            )}
+            {canSelectVehicle && (
               <Select value={selectedVehicle} onValueChange={setSelectedVehicle}>
                 <SelectTrigger>
-                  <SelectValue placeholder="Choose a vehicle (optional)" />
+                  <SelectValue placeholder="Select your vehicle" />
                 </SelectTrigger>
                 <SelectContent>
-                  {vehicles.map((vehicle) => (
+                  {compatibleVehicles.map((vehicle) => (
                     <SelectItem key={vehicle.id} value={vehicle.id}>
-                      {vehicle.registration_number} ({vehicle.vehicle_type})
+                      {vehicle.registration_number} ({vehicle.vehicle_type === 'two_wheeler' ? 'Two Wheeler' : 'Car'})
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
-            </CardContent>
-          </Card>
-        )}
+            )}
+            {canSelectVehicle && !selectedVehicle && (
+              <p className="text-xs text-destructive mt-2">Please select a vehicle to continue</p>
+            )}
+          </CardContent>
+        </Card>
 
         {/* Price Summary */}
         <Card className="animate-fade-up opacity-0" style={{ animationDelay: '0.5s', animationFillMode: 'forwards' }}>
@@ -406,7 +450,7 @@ export default function Booking() {
           className="w-full btn-glow animate-fade-up opacity-0" 
           style={{ animationDelay: '0.7s', animationFillMode: 'forwards' }}
           onClick={handleBooking}
-          disabled={booking || !isValidDuration || !isAvailable}
+          disabled={booking || !isValidDuration || !isAvailable || !selectedVehicle}
         >
           {booking ? (
             <span className="flex items-center gap-2">
