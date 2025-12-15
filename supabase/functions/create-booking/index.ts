@@ -87,10 +87,10 @@ serve(async (req) => {
       );
     }
 
-    // Fetch listing data server-side to get accurate pricing
+    // Fetch listing data server-side to get accurate pricing and availability
     const { data: listing, error: listingError } = await supabaseClient
       .from('listings')
-      .select('id, base_price_per_hour, available_slots, total_slots, is_active')
+      .select('id, base_price_per_hour, available_slots, total_slots, is_active, availability_type, available_days, available_dates, opening_time, closing_time, is_24_hours')
       .eq('id', body.listing_id)
       .maybeSingle();
 
@@ -118,6 +118,74 @@ serve(async (req) => {
         JSON.stringify({ error: 'No available parking slots' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
+    }
+
+    // Validate day-of-week availability
+    const bookingDayOfWeek = startDate.getDay(); // 0 = Sunday, 6 = Saturday
+    const isWeekend = bookingDayOfWeek === 0 || bookingDayOfWeek === 6;
+    const bookingDateStr = startDate.toISOString().split('T')[0];
+
+    switch (listing.availability_type) {
+      case 'weekdays_only':
+        if (isWeekend) {
+          console.error('Parking not available on weekends');
+          return new Response(
+            JSON.stringify({ error: 'This parking spot is only available on weekdays' }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        break;
+      case 'weekends_only':
+        if (!isWeekend) {
+          console.error('Parking not available on weekdays');
+          return new Response(
+            JSON.stringify({ error: 'This parking spot is only available on weekends' }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        break;
+      case 'custom_days':
+        if (listing.available_days && !listing.available_days.includes(bookingDayOfWeek)) {
+          console.error('Parking not available on this day');
+          return new Response(
+            JSON.stringify({ error: 'This parking spot is not available on the selected day' }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        break;
+      case 'specific_dates':
+        if (listing.available_dates && !listing.available_dates.includes(bookingDateStr)) {
+          console.error('Parking not available on this date');
+          return new Response(
+            JSON.stringify({ error: 'This parking spot is not available on the selected date' }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+        break;
+    }
+
+    // Validate operating hours (if not 24 hours)
+    if (!listing.is_24_hours && listing.opening_time && listing.closing_time) {
+      const startHours = startDate.getHours();
+      const startMinutes = startDate.getMinutes();
+      const endHours = endDate.getHours();
+      const endMinutes = endDate.getMinutes();
+      
+      const [openHour, openMin] = listing.opening_time.split(':').map(Number);
+      const [closeHour, closeMin] = listing.closing_time.split(':').map(Number);
+      
+      const startTimeMinutes = startHours * 60 + startMinutes;
+      const endTimeMinutes = endHours * 60 + endMinutes;
+      const openTimeMinutes = openHour * 60 + openMin;
+      const closeTimeMinutes = closeHour * 60 + closeMin;
+      
+      if (startTimeMinutes < openTimeMinutes || endTimeMinutes > closeTimeMinutes) {
+        console.error('Booking outside operating hours');
+        return new Response(
+          JSON.stringify({ error: `This parking spot is only available from ${listing.opening_time} to ${listing.closing_time}` }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
     }
 
     // Calculate surge pricing server-side (same algorithm as frontend)
