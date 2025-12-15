@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { AppLayout } from '@/components/layout/AppLayout';
 import { useAuth } from '@/contexts/AuthContext';
@@ -34,6 +34,7 @@ export default function OwnerBookings() {
   const navigate = useNavigate();
   const [bookings, setBookings] = useState<Booking[]>([]);
   const [loading, setLoading] = useState(true);
+  const listingIdsRef = useRef<string[]>([]);
 
   useEffect(() => {
     if (!user || !isOwner) {
@@ -56,11 +57,13 @@ export default function OwnerBookings() {
       }
 
       const listingIds = listings.map(l => l.id);
+      listingIdsRef.current = listingIds;
       
       // Initial fetch
       await fetchBookingsWithIds(listingIds);
 
-      // Subscribe with filter for owner's listings only
+      // Subscribe to ALL bookings changes, filter client-side
+      // (Supabase Realtime doesn't support IN filters properly)
       channel = supabase
         .channel('owner-bookings-realtime')
         .on(
@@ -69,11 +72,17 @@ export default function OwnerBookings() {
             event: '*',
             schema: 'public',
             table: 'bookings',
-            filter: `listing_id=in.(${listingIds.join(',')})`
           },
-          () => {
-            // Small delay to ensure transaction is committed
-            setTimeout(() => fetchBookingsWithIds(listingIds), 100);
+          (payload) => {
+            // Filter client-side: only refresh if the booking is for one of our listings
+            const newBooking = payload.new as { listing_id?: string };
+            const oldBooking = payload.old as { listing_id?: string };
+            const relevantListingId = newBooking?.listing_id || oldBooking?.listing_id;
+            
+            if (relevantListingId && listingIdsRef.current.includes(relevantListingId)) {
+              // Small delay to ensure transaction is committed
+              setTimeout(() => fetchBookingsWithIds(listingIdsRef.current), 100);
+            }
           }
         )
         .subscribe();
