@@ -30,6 +30,12 @@ interface Listing {
   base_price_per_hour: number;
   available_slots: number;
   total_slots: number;
+  availability_type: string;
+  available_days: number[] | null;
+  available_dates: string[] | null;
+  opening_time: string | null;
+  closing_time: string | null;
+  is_24_hours: boolean | null;
 }
 
 interface Vehicle {
@@ -107,6 +113,68 @@ export default function Booking() {
   const surge = calculateSurge();
   const pricePerHour = listing ? Math.round(listing.base_price_per_hour * surge) : 0;
   const totalPrice = pricePerHour * duration;
+
+  // Validate availability based on listing settings
+  const validateAvailability = (): { valid: boolean; error: string | null } => {
+    if (!listing) return { valid: false, error: 'Listing not found' };
+
+    const selectedStart = new Date(startTime);
+    const selectedEnd = new Date(endTime);
+    const dayOfWeek = selectedStart.getDay();
+    const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+    const dateStr = selectedStart.toISOString().split('T')[0];
+
+    // Validate day-of-week
+    switch (listing.availability_type) {
+      case 'weekdays_only':
+        if (isWeekend) return { valid: false, error: 'This parking spot is only available on weekdays' };
+        break;
+      case 'weekends_only':
+        if (!isWeekend) return { valid: false, error: 'This parking spot is only available on weekends' };
+        break;
+      case 'custom_days':
+        if (listing.available_days && !listing.available_days.includes(dayOfWeek)) {
+          return { valid: false, error: 'This parking spot is not available on the selected day' };
+        }
+        break;
+      case 'specific_dates':
+        if (listing.available_dates && !listing.available_dates.includes(dateStr)) {
+          return { valid: false, error: 'This parking spot is not available on the selected date' };
+        }
+        break;
+    }
+
+    // Validate operating hours
+    if (!listing.is_24_hours && listing.opening_time && listing.closing_time) {
+      const startMinutes = selectedStart.getHours() * 60 + selectedStart.getMinutes();
+      const endMinutes = selectedEnd.getHours() * 60 + selectedEnd.getMinutes();
+      const [openHour, openMin] = listing.opening_time.split(':').map(Number);
+      const [closeHour, closeMin] = listing.closing_time.split(':').map(Number);
+      const openMinutes = openHour * 60 + openMin;
+      const closeMinutes = closeHour * 60 + closeMin;
+
+      if (startMinutes < openMinutes || endMinutes > closeMinutes) {
+        return { valid: false, error: `Operating hours: ${listing.opening_time} - ${listing.closing_time}` };
+      }
+    }
+
+    return { valid: true, error: null };
+  };
+
+  const availabilityCheck = validateAvailability();
+  const isAvailable = availabilityCheck.valid;
+
+  // Get availability description for display
+  const getAvailabilityDescription = () => {
+    if (!listing) return '';
+    switch (listing.availability_type) {
+      case 'weekdays_only': return 'Weekdays Only';
+      case 'weekends_only': return 'Weekends Only';
+      case 'custom_days': return 'Selected Days Only';
+      case 'specific_dates': return 'Specific Dates Only';
+      default: return 'All Days';
+    }
+  };
 
   const handleBooking = async () => {
     if (!listing || !user) return;
@@ -230,11 +298,31 @@ export default function Booking() {
                   Minimum booking duration is 30 minutes
                 </p>
               )}
-              {isValidDuration && (
+              {isValidDuration && !isAvailable && (
+                <p className="text-xs text-destructive">
+                  {availabilityCheck.error}
+                </p>
+              )}
+              {isValidDuration && isAvailable && (
                 <p className="text-xs text-muted-foreground">
                   Duration: {duration} hour{duration !== 1 ? 's' : ''}
                 </p>
               )}
+            </div>
+
+            {/* Availability Info */}
+            <div className="p-3 rounded-lg bg-muted/50 space-y-1">
+              <div className="flex items-center gap-2 text-sm">
+                <Clock className="w-4 h-4 text-primary" />
+                <span className="font-medium">Availability</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {getAvailabilityDescription()}
+                {!listing?.is_24_hours && listing?.opening_time && listing?.closing_time && (
+                  <span> • {listing.opening_time} - {listing.closing_time}</span>
+                )}
+                {listing?.is_24_hours && <span> • 24 Hours</span>}
+              </p>
             </div>
           </CardContent>
         </Card>
@@ -311,7 +399,7 @@ export default function Booking() {
           className="w-full btn-glow animate-fade-up opacity-0" 
           style={{ animationDelay: '0.7s', animationFillMode: 'forwards' }}
           onClick={handleBooking}
-          disabled={booking || !isValidDuration}
+          disabled={booking || !isValidDuration || !isAvailable}
         >
           {booking ? (
             <span className="flex items-center gap-2">
