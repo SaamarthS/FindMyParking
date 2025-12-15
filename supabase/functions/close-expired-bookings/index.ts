@@ -48,7 +48,14 @@ serve(async (req) => {
 
     console.log(`Found ${expiredBookings.length} expired bookings to close`);
 
-    const bookingIds = expiredBookings.map(b => b.id);
+    // Group bookings by listing_id to batch slot updates
+    const listingSlotUpdates: Record<string, number> = {};
+    const bookingIds: string[] = [];
+
+    for (const booking of expiredBookings) {
+      bookingIds.push(booking.id);
+      listingSlotUpdates[booking.listing_id] = (listingSlotUpdates[booking.listing_id] || 0) + 1;
+    }
 
     // Update all expired bookings to 'completed' status
     const { error: updateBookingsError } = await adminClient
@@ -65,7 +72,35 @@ serve(async (req) => {
     }
 
     console.log(`Updated ${bookingIds.length} bookings to completed status`);
-    // No longer restoring available_slots - availability is calculated dynamically from bookings
+
+    // Restore available slots for each affected listing
+    for (const [listingId, slotsToRestore] of Object.entries(listingSlotUpdates)) {
+      // Get current available slots
+      const { data: listing, error: listingError } = await adminClient
+        .from('listings')
+        .select('available_slots, total_slots')
+        .eq('id', listingId)
+        .single();
+
+      if (listingError || !listing) {
+        console.error(`Error fetching listing ${listingId}:`, listingError);
+        continue;
+      }
+
+      // Restore slots (cap at total_slots)
+      const newAvailableSlots = Math.min(listing.available_slots + slotsToRestore, listing.total_slots);
+
+      const { error: updateListingError } = await adminClient
+        .from('listings')
+        .update({ available_slots: newAvailableSlots, updated_at: now })
+        .eq('id', listingId);
+
+      if (updateListingError) {
+        console.error(`Error updating listing ${listingId}:`, updateListingError);
+      } else {
+        console.log(`Restored ${slotsToRestore} slots for listing ${listingId} (now ${newAvailableSlots})`);
+      }
+    }
 
     console.log('Expired bookings cleanup completed successfully');
 
@@ -73,7 +108,8 @@ serve(async (req) => {
       JSON.stringify({ 
         success: true, 
         message: `Closed ${bookingIds.length} expired bookings`,
-        count: bookingIds.length
+        count: bookingIds.length,
+        listings_updated: Object.keys(listingSlotUpdates).length
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

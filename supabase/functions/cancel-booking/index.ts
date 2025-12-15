@@ -21,11 +21,15 @@ serve(async (req) => {
     }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
     
     // User client to verify ownership
     const supabaseUser = createClient(supabaseUrl, Deno.env.get('SUPABASE_ANON_KEY')!, {
       global: { headers: { Authorization: authHeader } }
     });
+    
+    // Service client to bypass RLS for slot restoration
+    const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
     const { data: { user }, error: userError } = await supabaseUser.auth.getUser();
     if (userError || !user) {
@@ -96,7 +100,27 @@ serve(async (req) => {
       );
     }
 
-    // No longer restoring available_slots - availability is calculated dynamically from bookings
+    // Restore available slot using admin client
+    const { error: slotError } = await supabaseAdmin.rpc('restore_parking_slot', {
+      p_listing_id: booking.listing_id
+    });
+
+    // If RPC doesn't exist, do direct update
+    if (slotError) {
+      console.log('RPC not found, using direct update');
+      const { data: listing } = await supabaseAdmin
+        .from('listings')
+        .select('available_slots, total_slots')
+        .eq('id', booking.listing_id)
+        .single();
+      
+      if (listing && listing.available_slots < listing.total_slots) {
+        await supabaseAdmin
+          .from('listings')
+          .update({ available_slots: listing.available_slots + 1 })
+          .eq('id', booking.listing_id);
+      }
+    }
 
     console.log('Booking cancelled successfully:', booking_id);
 
