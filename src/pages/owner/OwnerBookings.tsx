@@ -17,16 +17,15 @@ import { format, isPast, isFuture } from 'date-fns';
 
 interface Booking {
   id: string;
+  user_id: string;
   start_time: string;
   end_time: string;
   total_price: number;
   status: string;
   listing: {
     title: string;
-  };
-  profile: {
-    full_name: string;
-  };
+  } | null;
+  profile_name?: string;
 }
 
 export default function OwnerBookings() {
@@ -96,19 +95,44 @@ export default function OwnerBookings() {
   }, [user, isOwner]);
 
   const fetchBookingsWithIds = async (listingIds: string[]) => {
-    const { data } = await supabase
+    // Fetch bookings with listing info (no profile join - no FK relationship)
+    const { data: bookingsData } = await supabase
       .from('bookings')
       .select(`
         *,
-        listing:listings(title),
-        profile:profiles(full_name)
+        listing:listings(title)
       `)
       .in('listing_id', listingIds)
       .order('start_time', { ascending: false });
     
-    if (data) {
-      setBookings(data as unknown as Booking[]);
+    if (!bookingsData || bookingsData.length === 0) {
+      setBookings([]);
+      setLoading(false);
+      return;
     }
+
+    // Get unique user IDs from bookings
+    const userIds = [...new Set(bookingsData.map(b => b.user_id))];
+    
+    // Fetch profiles for those users separately
+    const { data: profilesData } = await supabase
+      .from('profiles')
+      .select('id, full_name')
+      .in('id', userIds);
+
+    // Create a map of user_id -> full_name
+    const profileMap = new Map<string, string>();
+    profilesData?.forEach(p => {
+      profileMap.set(p.id, p.full_name || 'User');
+    });
+
+    // Combine bookings with profile names
+    const enrichedBookings = bookingsData.map(b => ({
+      ...b,
+      profile_name: profileMap.get(b.user_id) || 'User'
+    }));
+
+    setBookings(enrichedBookings as Booking[]);
     setLoading(false);
   };
 
@@ -150,7 +174,7 @@ export default function OwnerBookings() {
             <h3 className="font-semibold">{booking.listing?.title}</h3>
             <p className="text-sm text-muted-foreground flex items-center gap-1">
               <User className="w-3 h-3" />
-              {booking.profile?.full_name || 'User'}
+              {booking.profile_name || 'User'}
             </p>
           </div>
           <Badge className={getStatusColor(booking.status)}>{booking.status}</Badge>
